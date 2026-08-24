@@ -663,18 +663,18 @@ function KpiRow({ kpis }) {
   const topCountry = kpis.byCountry[0];
   return (
     <div className="kpi-grid">
-      <KpiCard label="Total de Leads" value={formatNumber(kpis.total)} icon="👥" color="#dc0814" />
-      <KpiCard label="Novos no Mês" value={formatNumber(kpis.newThisMonth)} icon="🆕" color="#4e4d50" />
-      <KpiCard label="Crescimento Mensal" value={formatPercent(kpis.growth)} icon="📈" color={kpis.growth >= 0 ? "#10b981" : "#dc0814"} trend={kpis.growth >= 0 ? "Em alta" : "Em queda"} />
-      <KpiCard label="Status mais comum" value={topStatus ? topStatus.key : "-"} icon="🏷️" color="#8b8d8f" />
-      <KpiCard label="Proprietário destaque" value={topOwner ? topOwner.key : "-"} icon="🙋" color="#4e4d50" />
-      <KpiCard label="Top Cidade" value={topCity ? topCity.key : "-"} icon="🏙️" color="#8b8d8f" />
-      <KpiCard label="Top País" value={topCountry ? topCountry.key : "-"} icon="🌎" color="#f23b45" />
+      <KpiCard label="Total de Leads" value={formatNumber(kpis.total)} icon="👥" color="#3b82f6" />
+      <KpiCard label="Novos no Mês" value={formatNumber(kpis.newThisMonth)} icon="🆕" color="#10b981" />
+      <KpiCard label="Crescimento Mensal" value={formatPercent(kpis.growth)} icon="📈" color={kpis.growth >= 0 ? "#10b981" : "#ef4444"} trend={kpis.growth >= 0 ? "Em alta" : "Em queda"} />
+      <KpiCard label="Status mais comum" value={topStatus ? topStatus.key : "-"} icon="🏷️" color="#f59e0b" />
+      <KpiCard label="Proprietário destaque" value={topOwner ? topOwner.key : "-"} icon="🙋" color="#8b5cf6" />
+      <KpiCard label="Top Cidade" value={topCity ? topCity.key : "-"} icon="🏙️" color="#06b6d4" />
+      <KpiCard label="Top País" value={topCountry ? topCountry.key : "-"} icon="🌎" color="#ec4899" />
     </div>
   );
 }
 
-const PIE_COLORS = ["#dc0814", "#4e4d50", "#8b8d8f", "#f23b45", "#6e6d70", "#c9cacb"];
+const PIE_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
 
 function ChartsGrid({ kpis }) {
   const months = Array.from(new Set(Array.from(kpis.heatmap.keys()).map(k => k.split("|")[0]))).sort();
@@ -714,7 +714,7 @@ function ChartsGrid({ kpis }) {
             <XAxis dataKey="date" fontSize={11} tickFormatter={dayTickFormatter} />
             <YAxis fontSize={11} allowDecimals={false} />
             <Tooltip />
-            <Line type="monotone" dataKey="count" stroke="#dc0814" strokeWidth={2} dot={false} name="Leads" />
+            <Line type="monotone" dataKey="count" stroke="#3b82f6" strokeWidth={2} dot={false} name="Leads" />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -727,7 +727,7 @@ function ChartsGrid({ kpis }) {
             <XAxis dataKey="key" fontSize={10} angle={-15} textAnchor="end" height={50} interval={0} />
             <YAxis fontSize={11} allowDecimals={false} />
             <Tooltip />
-            <Bar dataKey="count" fill="#dc0814" radius={[6,6,0,0]} name="Leads" />
+            <Bar dataKey="count" fill="#3b82f6" radius={[6,6,0,0]} name="Leads" />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -766,7 +766,7 @@ function ChartsGrid({ kpis }) {
             <XAxis type="number" fontSize={11} allowDecimals={false} />
             <YAxis type="category" dataKey="key" width={100} fontSize={11} />
             <Tooltip />
-            <Bar dataKey="count" fill="#4e4d50" radius={[0,6,6,0]} name="Leads" />
+            <Bar dataKey="count" fill="#f59e0b" radius={[0,6,6,0]} name="Leads" />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -781,7 +781,7 @@ function ChartsGrid({ kpis }) {
               const count = kpis.heatmap.get(month + "|" + day) || 0;
               const alpha = count === 0 ? 0 : 0.15 + Math.min(1, count / maxHeat) * 0.85;
               return <div key={day} className="heat-cell" title={month + "-" + String(day).padStart(2,"0") + ": " + count}
-                style={{background: count === 0 ? "transparent" : "rgba(220,8,20," + alpha + ")"}} />;
+                style={{background: count === 0 ? "transparent" : "rgba(59,130,246," + alpha + ")"}} />;
             })}
           </div>
         ))}
