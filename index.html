@@ -4,30 +4,31 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Leads Dashboard | Dynamics 365</title>
+<link rel="icon" type="image/png" href="https://www.essentracomponents.com.br/set-ap/assets/essentra-logo.png" />
 <style>
   :root {
-    --bg: #07111f;
-    --surface: #0f172a;
-    --surface-2: #111c2f;
+    --bg: #201f21;
+    --surface: #2b2a2c;
+    --surface-2: #363537;
     --border: rgba(255,255,255,0.1);
     --text: #f8fafc;
-    --muted: #94a3b8;
-    --primary: #3b82f6;
-    --primary-2: #60a5fa;
+    --muted: #8b8d8f;
+    --primary: #dc0814;
+    --primary-2: #f23b45;
     --success: #10b981;
     --warning: #f59e0b;
-    --danger: #ef4444;
+    --danger: #dc0814;
     --shadow: 0 20px 40px rgba(0,0,0,0.25);
     --radius: 16px;
   }
   body.light {
-    --bg: #f4f7fb;
+    --bg: #f4f4f5;
     --surface: #ffffff;
-    --surface-2: #f8fafc;
-    --border: rgba(15,23,42,0.08);
-    --text: #0f172a;
-    --muted: #64748b;
-    --shadow: 0 18px 40px rgba(15,23,42,0.08);
+    --surface-2: #f8f8f8;
+    --border: rgba(78,77,80,0.15);
+    --text: #4e4d50;
+    --muted: #8b8d8f;
+    --shadow: 0 18px 40px rgba(78,77,80,0.08);
   }
   * { box-sizing: border-box; }
   html, body, #root { height: 100%; margin: 0; }
@@ -39,11 +40,12 @@
   }
   button, input, select { font: inherit; }
   .app-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
-  .sidebar { background: linear-gradient(180deg, rgba(59,130,246,0.12), transparent); border-right: 1px solid var(--border); padding: 20px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .sidebar { background: linear-gradient(180deg, rgba(220,8,20,0.12), transparent); border-right: 1px solid var(--border); padding: 20px 16px; display: flex; flex-direction: column; gap: 8px; }
   .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .brand img { height: 28px; width: auto; }
   .brand h2 { margin: 0; font-size: 1.05rem; }
   .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; color: var(--muted); cursor: default; font-size: 0.9rem; }
-  .nav-item.active { background: rgba(59,130,246,0.15); color: var(--text); font-weight: 600; }
+  .nav-item.active { background: rgba(220,8,20,0.15); color: var(--text); font-weight: 600; }
   .main { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
   .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
   .topbar h1 { margin: 0; font-size: 1.4rem; }
@@ -512,7 +514,7 @@ const NAV_ITEMS = [
 function Sidebar({ view, onSelect }) {
   return (
     <div className="sidebar">
-      <div className="brand"><span style={{fontSize: "1.3rem"}}>📊</span><h2>Leads BI</h2></div>
+      <div className="brand"><img src="https://www.essentracomponents.com.br/set-ap/assets/essentra-logo.png" alt="Essentra" /><h2>Leads BI</h2></div>
       {NAV_ITEMS.map(item => (
         <div
           key={item.id}
@@ -661,18 +663,18 @@ function KpiRow({ kpis }) {
   const topCountry = kpis.byCountry[0];
   return (
     <div className="kpi-grid">
-      <KpiCard label="Total de Leads" value={formatNumber(kpis.total)} icon="👥" color="#3b82f6" />
-      <KpiCard label="Novos no Mês" value={formatNumber(kpis.newThisMonth)} icon="🆕" color="#10b981" />
-      <KpiCard label="Crescimento Mensal" value={formatPercent(kpis.growth)} icon="📈" color={kpis.growth >= 0 ? "#10b981" : "#ef4444"} trend={kpis.growth >= 0 ? "Em alta" : "Em queda"} />
-      <KpiCard label="Status mais comum" value={topStatus ? topStatus.key : "-"} icon="🏷️" color="#f59e0b" />
-      <KpiCard label="Proprietário destaque" value={topOwner ? topOwner.key : "-"} icon="🙋" color="#8b5cf6" />
-      <KpiCard label="Top Cidade" value={topCity ? topCity.key : "-"} icon="🏙️" color="#06b6d4" />
-      <KpiCard label="Top País" value={topCountry ? topCountry.key : "-"} icon="🌎" color="#ec4899" />
+      <KpiCard label="Total de Leads" value={formatNumber(kpis.total)} icon="👥" color="#dc0814" />
+      <KpiCard label="Novos no Mês" value={formatNumber(kpis.newThisMonth)} icon="🆕" color="#4e4d50" />
+      <KpiCard label="Crescimento Mensal" value={formatPercent(kpis.growth)} icon="📈" color={kpis.growth >= 0 ? "#10b981" : "#dc0814"} trend={kpis.growth >= 0 ? "Em alta" : "Em queda"} />
+      <KpiCard label="Status mais comum" value={topStatus ? topStatus.key : "-"} icon="🏷️" color="#8b8d8f" />
+      <KpiCard label="Proprietário destaque" value={topOwner ? topOwner.key : "-"} icon="🙋" color="#4e4d50" />
+      <KpiCard label="Top Cidade" value={topCity ? topCity.key : "-"} icon="🏙️" color="#8b8d8f" />
+      <KpiCard label="Top País" value={topCountry ? topCountry.key : "-"} icon="🌎" color="#f23b45" />
     </div>
   );
 }
 
-const PIE_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
+const PIE_COLORS = ["#dc0814", "#4e4d50", "#8b8d8f", "#f23b45", "#6e6d70", "#c9cacb"];
 
 function ChartsGrid({ kpis }) {
   const months = Array.from(new Set(Array.from(kpis.heatmap.keys()).map(k => k.split("|")[0]))).sort();
@@ -712,7 +714,7 @@ function ChartsGrid({ kpis }) {
             <XAxis dataKey="date" fontSize={11} tickFormatter={dayTickFormatter} />
             <YAxis fontSize={11} allowDecimals={false} />
             <Tooltip />
-            <Line type="monotone" dataKey="count" stroke="#3b82f6" strokeWidth={2} dot={false} name="Leads" />
+            <Line type="monotone" dataKey="count" stroke="#dc0814" strokeWidth={2} dot={false} name="Leads" />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -725,7 +727,7 @@ function ChartsGrid({ kpis }) {
             <XAxis dataKey="key" fontSize={10} angle={-15} textAnchor="end" height={50} interval={0} />
             <YAxis fontSize={11} allowDecimals={false} />
             <Tooltip />
-            <Bar dataKey="count" fill="#3b82f6" radius={[6,6,0,0]} name="Leads" />
+            <Bar dataKey="count" fill="#dc0814" radius={[6,6,0,0]} name="Leads" />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -764,7 +766,7 @@ function ChartsGrid({ kpis }) {
             <XAxis type="number" fontSize={11} allowDecimals={false} />
             <YAxis type="category" dataKey="key" width={100} fontSize={11} />
             <Tooltip />
-            <Bar dataKey="count" fill="#f59e0b" radius={[0,6,6,0]} name="Leads" />
+            <Bar dataKey="count" fill="#4e4d50" radius={[0,6,6,0]} name="Leads" />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -779,7 +781,7 @@ function ChartsGrid({ kpis }) {
               const count = kpis.heatmap.get(month + "|" + day) || 0;
               const alpha = count === 0 ? 0 : 0.15 + Math.min(1, count / maxHeat) * 0.85;
               return <div key={day} className="heat-cell" title={month + "-" + String(day).padStart(2,"0") + ": " + count}
-                style={{background: count === 0 ? "transparent" : "rgba(59,130,246," + alpha + ")"}} />;
+                style={{background: count === 0 ? "transparent" : "rgba(220,8,20," + alpha + ")"}} />;
             })}
           </div>
         ))}
