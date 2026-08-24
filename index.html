@@ -198,50 +198,77 @@ async function fetchLeads(apiUrl, token, filters, useCache) {
 
 const XRM_AVAILABLE = typeof Xrm !== "undefined" && Xrm.WebApi && typeof Xrm.WebApi.retrieveMultipleRecords === "function";
 
-/* ---------------- Bookmarklet: exporta leads de dentro do Dynamics 365 (CE) para CSV ---------------- */
-/* Fonte original: https://raw.githubusercontent.com/filipegodoiessentra/dynamics-snippets/refs/heads/main/download-de-leads */
-const LEAD_EXPORT_BOOKMARKLET_SRC = `(function () {
+/* ---------------- Bookmarklet: exporta leads de dentro do Dynamics 365 (CE) para CSV, incluindo Stage (BPF) ---------------- */
+const LEAD_EXPORT_BOOKMARKLET_SRC = `(async function () {
   var CAMPAIGN_ID = "f98d08d3-191e-f111-8341-000d3ab84eef";
-  var FILE_NAME = "Campanha_472_Leads.csv";
+  var BPF_ENTITY = "new_bpf_698a878dafd64a32b4d5461408a8256a";
   if (typeof Xrm === "undefined" || !Xrm.WebApi) {
     alert("Abra este favorito dentro do Dynamics 365 (com a tela de Leads carregada), não em outra aba/site.");
     return;
   }
-  Xrm.WebApi.retrieveMultipleRecords(
-    "lead",
-    "?$filter=_campaignid_value eq " + CAMPAIGN_ID
-  ).then(function (result) {
-    var rows = result.entities;
-    var headers = [
-      "fullname",
-      "companyname",
-      "emailaddress1",
-      "address1_city",
-      "address1_country",
-      "_ownerid_value@OData.Community.Display.V1.FormattedValue",
-      "_campaignid_value@OData.Community.Display.V1.FormattedValue",
-      "statuscode@OData.Community.Display.V1.FormattedValue",
-      "prioritycode@OData.Community.Display.V1.FormattedValue",
-      "createdon",
-      "modifiedon"
-    ];
-    var csv = [
-      ["Nome","Empresa","Email","Cidade","Pais","Owner","Campanha","Status","Prioridade","Criado Em","Modificado Em"].join(";")
-    ].concat(rows.map(function (row) {
+  var originalTitle = document.title;
+  try {
+    var leadsResp = await Xrm.WebApi.retrieveMultipleRecords(
+      "lead",
+      "?$filter=_campaignid_value eq " + CAMPAIGN_ID
+    );
+    var linhas = [];
+    for (var i = 0; i < leadsResp.entities.length; i++) {
+      var lead = leadsResp.entities[i];
+      document.title = "Exportando " + (i + 1) + "/" + leadsResp.entities.length + "...";
+      var stage = "";
+      try {
+        var bpf = await Xrm.WebApi.retrieveMultipleRecords(
+          BPF_ENTITY,
+          "?$filter=_bpf_leadid_value eq " + lead.leadid
+        );
+        if (bpf.entities.length) {
+          stage = bpf.entities[0]["_activestageid_value@OData.Community.Display.V1.FormattedValue"] || "";
+        }
+      } catch (e) {
+        console.log("Erro ao buscar stage do lead:", lead.fullname);
+      }
+      linhas.push({
+        Owner: lead["_ownerid_value@OData.Community.Display.V1.FormattedValue"] || "",
+        Name: lead.fullname || "",
+        Topic: lead.subject || "",
+        Company: lead.companyname || "",
+        City: lead.address1_city || "",
+        Country: lead.address1_country || "",
+        Priority: lead["prioritycode@OData.Community.Display.V1.FormattedValue"] || "",
+        Status: lead["statuscode@OData.Community.Display.V1.FormattedValue"] || "",
+        Campaign: lead["_campaignid_value@OData.Community.Display.V1.FormattedValue"] || "",
+        CreatedOn: lead["createdon@OData.Community.Display.V1.FormattedValue"] || "",
+        ModifiedOn: lead["modifiedon@OData.Community.Display.V1.FormattedValue"] || "",
+        Stage: stage
+      });
+    }
+    document.title = originalTitle;
+    if (!linhas.length) {
+      alert("Nenhum lead encontrado para essa campanha.");
+      return;
+    }
+    var headers = Object.keys(linhas[0]);
+    var csv = [headers.join(";")].concat(linhas.map(function (r) {
       return headers.map(function (h) {
-        var valor = (row[h] || "").toString().replace(/\\r?\\n/g, " ").replace(/"/g, '""');
+        var valor = String(r[h] == null ? "" : r[h])
+          .replace(/[\\r\\n]+/g, " ")
+          .replace(/\\s+/g, " ")
+          .replace(/"/g, '""')
+          .trim();
         return '"' + valor + '"';
       }).join(";");
     })).join("\\n");
     var blob = new Blob(["\\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = FILE_NAME;
+    a.download = "BR_V4_" + linhas.length + "_Leads_Com_Stage.csv";
     a.click();
-    alert("Exportados " + rows.length + " leads. Volte ao Leads Dashboard e clique em \\"Carregar CSV\\" nesta tela de Configurações.");
-  }).catch(function (err) {
+    alert("Exportados " + linhas.length + " leads (com Stage). Volte ao Leads Dashboard e clique em \\"Carregar CSV\\" nesta tela de Configurações.");
+  } catch (err) {
+    document.title = originalTitle;
     alert("Erro ao exportar leads: " + (err && err.message ? err.message : err));
-  });
+  }
 })();`;
 const LEAD_EXPORT_BOOKMARKLET_HREF = "javascript:" + encodeURIComponent(LEAD_EXPORT_BOOKMARKLET_SRC);
 
@@ -560,13 +587,12 @@ function LeadImportHelper() {
         <li>Se a barra de favoritos estiver oculta, pressione <code>Ctrl+Shift+B</code> (Chrome/Edge) para exibi-la.</li>
         <li>Arraste o botão <strong>🔖 Baixar Leads do CE</strong> acima para essa barra. (Se preferir, clique em <strong>Copiar link</strong>, depois clique com o botão direito na barra de favoritos → <em>Adicionar página</em> → cole o link copiado no campo URL e salve.)</li>
         <li>Abra o Dynamics 365 e acesse a exibição de <strong>Leads</strong> da campanha desejada.</li>
-        <li>Clique no favorito <strong>🔖 Baixar Leads do CE</strong> salvo na barra — um arquivo CSV será baixado automaticamente.</li>
+        <li>Clique no favorito <strong>🔖 Baixar Leads do CE</strong> salvo na barra — <strong>não feche nem navegue a aba</strong> enquanto ele roda: ele busca o Stage de cada lead individualmente (igual ao script no console), então para centenas de leads pode levar alguns minutos. Acompanhe pelo título da aba ("Exportando X/Y...").</li>
+        <li>Quando terminar, um arquivo CSV com o Stage incluído será baixado automaticamente e um alerta confirmará a quantidade exportada.</li>
         <li>Volte a esta tela e clique em <strong>📄 Carregar CSV</strong> acima para importar o arquivo baixado.</li>
       </ol>
       <span className="muted" style={{fontSize: "0.75rem"}}>
-        Observação: o filtro de campanha está fixo no script (id f98d08d3-...). Para outra campanha, edite o
-        {" "}<code>CAMPAIGN_ID</code> na fonte do script antes de recriar o favorito:
-        {" "}<a href="https://raw.githubusercontent.com/filipegodoiessentra/dynamics-snippets/refs/heads/main/download-de-leads" target="_blank" rel="noopener noreferrer">ver script original</a>.
+        Observação: o filtro de campanha (<code>CAMPAIGN_ID</code>) e a entidade do BPF (<code>BPF_ENTITY</code>) usados para buscar o Stage estão fixos no script. Para outra campanha ou processo, ajuste esses valores na fonte antes de recriar o favorito.
       </span>
     </div>
   );
