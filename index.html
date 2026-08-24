@@ -1,2425 +1,824 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gerenciamento de Listas</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Leads Dashboard | Dynamics 365</title>
 <style>
-  :root{
-    --navy:#4e4d50;
-    --navy-dark:#2d2c2f;
-    --accent:#dc0814;
-    --accent-dark:#b80610;
-    --bg:#f5f5f5;
-    --card:#ffffff;
-    --border:#e7e7e7;
-    --text:#1f1f1f;
-    --text-muted:#6f7072;
-    --success:#16a34a;
-    --warning:#d97706;
-    --danger:#dc2626;
-    --silver:#a3a5a7;
-    --radius:10px;
-    --shadow:0 2px 8px rgba(78,77,80,.09);
+  :root {
+    --bg: #07111f;
+    --surface: #0f172a;
+    --surface-2: #111c2f;
+    --border: rgba(255,255,255,0.1);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-2: #60a5fa;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --shadow: 0 20px 40px rgba(0,0,0,0.25);
+    --radius: 16px;
   }
-  *{box-sizing:border-box;}
-  body{margin:0;font-family:'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);}
-  a{color:inherit;}
-  button{font-family:inherit;cursor:pointer;}
-
-  /* ===== Layout ===== */
-  #app{display:flex;min-height:100vh;}
-  .sidebar{
-    width:230px;background:linear-gradient(180deg, var(--navy) 0%, #2f2d2f 100%);color:#f5f5f5;flex-shrink:0;
-    display:flex;flex-direction:column;transition:transform .25s ease; position:fixed; left:0; top:0; bottom:0; z-index:50;
-    transform:translateX(-100%);
+  body.light {
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: rgba(15,23,42,0.08);
+    --text: #0f172a;
+    --muted: #64748b;
+    --shadow: 0 18px 40px rgba(15,23,42,0.08);
   }
-  .sidebar.open{transform:translateX(0);}
-  .main-col{flex:1;display:flex;flex-direction:column;min-width:0;transition:margin-left .25s ease;}
-  .sidebar.pinned + .main-col,
-  .sidebar.is-open + .main-col{margin-left:230px;}
-  .sidebar .brand{padding:18px 20px;font-weight:700;font-size:16px;border-bottom:1px solid rgba(255,255,255,.12);
-    display:flex;align-items:center;justify-content:center;gap:10px;}
-  .sidebar .brand img.logo{width:120px;height:auto;display:block;background:transparent;}
-  .sidebar-close{display:none;position:absolute;top:12px;right:12px;z-index:3;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:8px;color:#fff;padding:6px 10px;}
-  .sidebar.open .sidebar-close,
-  .sidebar.is-open .sidebar-close{display:inline-flex;}
-  .sidebar-pin{display:inline-flex;position:absolute;left:12px;bottom:52px;z-index:3;background:rgba(255,255,255,.08);border:none;border-radius:999px;color:#fff;padding:8px 10px;line-height:1;opacity:.85;}
-  .sidebar-pin:hover{background:rgba(255,255,255,.14);opacity:1;}
-  .sidebar-pin.active{background:var(--accent);opacity:1;}
-  .nav-item{padding:13px 20px;display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:#d9d9d9;border-left:3px solid transparent;}
-  .nav-item:hover{background:rgba(255,255,255,.06);color:#fff;}
-  .nav-item.active{background:rgba(255,255,255,.08);color:#fff;border-left-color:var(--accent);font-weight:600;}
-  .nav-item .badge{margin-left:auto;background:var(--accent);color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;}
-  .sidebar-footer{margin-top:auto;padding:14px 20px;font-size:11px;color:#d2d2d3;border-top:1px solid rgba(255,255,255,.12);}
-
-  .main-col{flex:1;display:flex;flex-direction:column;min-width:0;}
-  .topbar{
-    height:60px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;
-    padding:0 20px;gap:14px;position:sticky;top:0;z-index:20;box-shadow:var(--shadow);
+  * { box-sizing: border-box; }
+  html, body, #root { height: 100%; margin: 0; }
+  body {
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: background .25s ease, color .25s ease;
   }
-  .toolbar-actions{display:flex;align-items:center;gap:8px;margin-left:auto;}
-  .topbar h1{font-size:16px;margin:0;font-weight:600;flex:1;color:var(--navy);}
-  .topbar .brand-mini{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}
-  .topbar .brand-mini img{height:26px;width:auto;display:block;}
-  .btn{
-    border:1px solid var(--border);background:#fff;color:var(--text);padding:8px 14px;border-radius:8px;font-size:13px;
-    display:inline-flex;align-items:center;gap:6px;transition:.15s;white-space:nowrap;
-  }
-  .btn:hover{border-color:var(--accent);color:var(--accent-dark);}
-  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
-  .btn.primary:hover{background:var(--accent-dark);}
-  .btn.danger{color:var(--danger);border-color:#f3c6c6;}
-  .btn.danger:hover{background:#fdeaea;}
-  .btn:disabled{opacity:.5;cursor:not-allowed;}
-  .btn.small{padding:5px 9px;font-size:12px;}
-  .explain-calc{padding:4px 7px;font-size:11px;border-radius:6px;background:#eef4ff;border-color:#dfeaff;color:var(--navy);margin-left:8px;}
-  .explain-calc:hover{background:#edf3ff;border-color:var(--accent);color:var(--accent-dark);}
-  #menuToggle{display:inline-flex;}
-
-  .content{padding:22px;flex:1;overflow-x:hidden;}
-  .view{display:none;}
-  .view.active{display:block;animation:fade .2s ease;}
-  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
-
-  /* ===== Cards / Dashboard ===== */
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px;}
-  .card{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);border:1px solid var(--border);}
-  .card .label{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;}
-  .card .value{font-size:26px;font-weight:700;color:var(--navy);}
-  .card .value.warn{color:var(--warning);}
-  .panel{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);padding:18px;margin-bottom:18px;}
-  .panel h2{font-size:15px;margin:0 0 12px;}
-  .empty-state{text-align:center;color:var(--text-muted);padding:40px 10px;font-size:14px;}
-  .empty-state .icon{font-size:34px;margin-bottom:10px;}
-
-  /* ===== Forms / Search ===== */
-  .search-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
-  .search-bar input[type=text]{flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;}
-  .search-bar select{padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:#fff;}
-  .search-bar input:focus, .search-bar select:focus{outline:2px solid rgba(37,99,235,.25);border-color:var(--accent);}
-
-  table{width:100%;border-collapse:collapse;font-size:13px;}
-  thead th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--text-muted);
-    padding:9px 10px;border-bottom:2px solid var(--border);background:#fafbfd;position:sticky;top:0;}
-  tbody td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
-  tbody tr:hover{background:#f5f8ff;}
-  .table-wrap{overflow-x:auto;}
-  .sku-tag{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:6px;padding:1px 7px;font-size:11px;margin:1px 2px 1px 0;}
-  .muted{color:var(--text-muted);}
-  .pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;}
-  .range-status{border:0;cursor:pointer;font-family:inherit;}
-  tr.row-match td{background:#e8f8ee;}
-  tr.row-mismatch td{background:#fdeaea;}
-  tr.row-marked td{background:#fff3cd;}
-  .reajuste-value-cell{cursor:pointer;}
-  .pill.dup{background:#fff2df;color:var(--warning);}
-  .pill.ok{background:#e8f8ee;color:var(--success);}
-
-  .venda-date-cell{cursor:pointer;border-bottom:1px dashed var(--primary,#2563eb);}
-  .venda-date-cell:hover{background:#eef2ff;}
-  .venda-picker{position:fixed;z-index:1000;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);max-height:260px;overflow-y:auto;min-width:280px;}
-  .venda-picker .venda-picker-title{padding:8px 12px;font-size:11px;font-weight:600;color:var(--text-muted);border-bottom:1px solid var(--border);}
-  .venda-picker ul{list-style:none;margin:0;padding:4px 0;}
-  .venda-picker li{padding:7px 12px;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;}
-  .venda-picker li:hover{background:#f5f8ff;}
-  .venda-picker li.active{background:#e8f0fe;font-weight:600;}
-  .venda-picker .empty{padding:10px 12px;font-size:12px;color:var(--text-muted);}
-
-  .pagination{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;flex-wrap:wrap;}
-  .pagination button{border:1px solid var(--border);background:#fff;border-radius:6px;padding:5px 10px;}
-  .pagination button:disabled{opacity:.4;cursor:not-allowed;}
-  .pagination span{color:var(--text-muted);}
-
-  /* ===== History sidebar list ===== */
-  .history-list{list-style:none;margin:0;padding:0;}
-  .history-list li{padding:10px 8px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;}
-  .history-list li:hover{background:#f5f8ff;cursor:pointer;}
-  .history-list .h-meta{color:var(--text-muted);font-size:11px;}
-
-  /* ===== Modal ===== */
-  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:100;align-items:center;justify-content:center;padding:20px;}
-  .modal-overlay.active{display:flex;}
-  .modal{background:#fff;border-radius:12px;max-width:900px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25);}
-  .modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
-  .modal-header h3{margin:0;font-size:15px;flex:1;}
-  .modal-body{padding:16px 20px;overflow:auto;}
-  .modal-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;}
-  .fab-icon{position:fixed;right:24px;bottom:24px;width:48px;height:48px;border-radius:50%;border:none;background:var(--primary,#2563eb);color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;z-index:90;display:flex;align-items:center;justify-content:center;}
-  .fab-icon:hover{filter:brightness(1.1);}
-  .close-x{background:none;border:none;font-size:20px;color:var(--text-muted);line-height:1;padding:2px 6px;border-radius:6px;}
-  .close-x:hover{background:#f1f3f7;}
-
-  /* ===== Toast / progress ===== */
-  #toastHost{position:fixed;bottom:18px;right:18px;z-index:200;display:flex;flex-direction:column;gap:8px;}
-  .toast{background:#1f2733;color:#fff;padding:11px 16px;border-radius:8px;font-size:13px;box-shadow:var(--shadow);min-width:220px;}
-  .toast.success{background:#146c43;}
-  .toast.error{background:#8a2020;}
-  .toast.info{background:#1d4ed8;}
-  .progress-wrap{margin:10px 0;}
-  .progress-bar{height:8px;border-radius:6px;background:#e5e9f0;overflow:hidden;}
-  .progress-bar > div{height:100%;background:var(--accent);width:0%;transition:width .2s;}
-  .progress-text{font-size:12px;color:var(--text-muted);margin-top:6px;}
-
-  .field-row{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;max-width:420px;}
-  .field-row label{font-size:13px;font-weight:600;}
-  .field-row .hint{font-size:12px;color:var(--text-muted);}
-
-  @media (max-width:900px){
-    #menuToggle{display:inline-flex;}
-  }
-
-  @media (min-width:901px){
-    .sidebar.open .sidebar-close{display:inline-flex;}
-  }
+  button, input, select { font: inherit; }
+  .app-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  .sidebar { background: linear-gradient(180deg, rgba(59,130,246,0.12), transparent); border-right: 1px solid var(--border); padding: 20px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .brand h2 { margin: 0; font-size: 1.05rem; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; color: var(--muted); cursor: default; font-size: 0.9rem; }
+  .nav-item.active { background: rgba(59,130,246,0.15); color: var(--text); font-weight: 600; }
+  .main { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .topbar h1 { margin: 0; font-size: 1.4rem; }
+  .icon-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 10px; width: 38px; height: 38px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+  .icon-btn:hover { border-color: var(--primary); }
+  .filters { display: grid; grid-template-columns: repeat(7, minmax(120px, 1fr)); gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+  .field label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .field input, .field select { width: 100%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 8px 10px; border-radius: 8px; outline: none; }
+  .btn { border: none; border-radius: 10px; background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff; padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+  .btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn.small { padding: 6px 10px; font-size: 0.78rem; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); display: flex; justify-content: space-between; align-items: flex-start; }
+  .kpi-card .label { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; }
+  .kpi-card .value { font-size: 1.4rem; font-weight: 700; margin-top: 6px; }
+  .kpi-badge { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+  .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(320px, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .card h3 { margin: 0 0 12px; font-size: 0.95rem; }
+  .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); overflow: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; font-size: 0.85rem; }
+  th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: .7rem; cursor: pointer; user-select: none; }
+  th input { margin-top: 4px; width: 100%; font-size: 0.75rem; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
+  .muted { color: var(--muted); }
+  .heat-row { display: grid; grid-template-columns: 70px repeat(31, 18px); gap: 2px; align-items: center; }
+  .heat-cell { width: 18px; height: 18px; border-radius: 3px; border: 1px solid var(--border); }
+  .pagination { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 8px; font-size: 0.85rem; }
+  .skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 37%, var(--surface-2) 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; border-radius: 8px; }
+  @keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .config-banner { background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); padding: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .config-banner input { flex: 1; min-width: 220px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 8px 10px; border-radius: 8px; }
+  .error-box { background: rgba(239,68,68,0.12); border: 1px solid var(--danger); color: var(--danger); border-radius: 10px; padding: 10px 14px; font-size: 0.85rem; }
 </style>
 </head>
 <body>
-<div id="app">
-  <!-- ===== Sidebar ===== -->
-  <nav class="sidebar" id="sidebar">
-    <button class="sidebar-pin" id="sidebarPin" aria-label="Fixar menu lateral">📌</button>
-    <button class="sidebar-close" id="sidebarClose" aria-label="Fechar menu lateral">✕</button>
-    <div class="brand"><img class="logo" src="https://www.essentracomponents.com.br/set-ap/assets/essentra-logo.png" alt="Essentra"></div>
-    <div class="nav-item active" data-view="dashboard">📊 Dashboard &amp; Pesquisa</div>
-    <div class="nav-item" data-view="duplicates">🧬 Duplicados <span class="badge" id="dupBadge">0</span></div>
-    <div class="nav-item" data-view="priceanalysis">💲 Análise de Preço</div>
-    <div class="nav-item" data-view="history">🕘 Histórico</div>
-    <div class="nav-item" data-view="settings">⚙️ Configurações</div>
-    <div class="sidebar-footer">Índice local · IndexedDB + SheetJS</div>
-  </nav>
+<div id="root"></div>
 
-  <div class="main-col">
-    <header class="topbar">
-      <button class="btn" id="menuToggle">☰</button>
-      <div class="brand-mini">
-        <img src="https://www.essentracomponents.com.br/set-ap/assets/essentra-logo.png" alt="Essentra logo">
-        <h1 id="viewTitle">Gerenciamento de Listas</h1>
-      </div>
-      <div class="toolbar-actions">
-        <button class="btn" id="btnRefreshFolder" title="Reprocessa a pasta selecionada de forma incremental">🔄 Atualizar listas</button>
-        <button class="btn primary" id="btnSelectFolder">📁 Selecionar pasta</button>
-      </div>
-      <input type="file" id="folderInput" webkitdirectory multiple style="display:none">
-    </header>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-is@18/umd/react-is.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/recharts/umd/Recharts.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5/papaparse.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-    <div class="content">
+<script type="text/babel-app" id="app-source">
+const { useState, useEffect, useMemo, useCallback } = React;
+const {
+  ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
+  BarChart, Bar, PieChart, Pie, Cell, Legend
+} = Recharts;
 
-      <!-- ===== Progress panel (indexing) ===== -->
-      <div class="panel" id="progressPanel" style="display:none;">
-        <h2 id="progressTitle">Indexando arquivos…</h2>
-        <div class="progress-wrap">
-          <div class="progress-bar"><div id="progressFill"></div></div>
-          <div class="progress-text" id="progressText"></div>
-        </div>
-      </div>
+/* ---------------- Config / Auth ---------------- */
 
-      <!-- ===== Dashboard ===== -->
-      <section class="view active" id="view-dashboard">
-        <div class="cards">
-          <div class="card"><div class="label">Total de arquivos</div><div class="value" id="statFiles">0</div></div>
-          <div class="card"><div class="label">Total de clientes</div><div class="value" id="statClients">0</div></div>
-          <div class="card"><div class="label">Total de listas</div><div class="value" id="statLists">0</div></div>
-          <div class="card"><div class="label">Clientes duplicados</div><div class="value warn" id="statDup">0</div></div>
-          <div class="card"><div class="label">Última data importada</div><div class="value" id="statLastDate">–</div></div>
-        </div>
-        <div class="panel" id="welcomePanel">
-          <h2>Bem-vindo</h2>
-          <p class="muted">Clique em <strong>Selecionar pasta</strong> para escolher o diretório local que contém os arquivos Excel (<code>AAAA-MM-DD.xlsx</code>). O sistema irá ler cada aba (número do cliente), localizar o nome do cliente nas colunas J/K e montar um índice pesquisável, salvo localmente no navegador (IndexedDB). Use <strong>Atualizar listas</strong> para reprocessar a pasta de forma incremental (apenas arquivos novos ou alterados).</p>
-        </div>
-        <div class="panel">
-          <div class="search-bar">
-            <input type="text" id="searchInput" placeholder="Pesquisar por cliente, número, data, arquivo ou SKU…">
-            <select id="searchField">
-              <option value="all">Todos os campos</option>
-              <option value="clientName">Nome do cliente</option>
-              <option value="clientNumber">Número do cliente</option>
-              <option value="fileDate">Data</option>
-              <option value="fileName">Arquivo</option>
-              <option value="sku">SKU</option>
-            </select>
-            <button class="btn" id="btnExportCsv">⬇ CSV</button>
-            <button class="btn" id="btnExportXlsx">⬇ Excel</button>
-          </div>
-          <div id="searchMeta" class="muted" style="margin-bottom:8px;font-size:13px;"></div>
-          <div class="table-wrap">
-            <table id="resultsTable">
-              <thead><tr id="resultsHead">
-                <th>Cliente</th><th>Número</th><th>Data</th><th>Arquivo</th><th>Aba</th><th>Ações</th>
-              </tr></thead>
-              <tbody id="resultsBody"></tbody>
-            </table>
-          </div>
-          <div class="pagination" id="resultsPagination"></div>
-        </div>
-      </section>
-
-      <!-- ===== Duplicados ===== -->
-      <section class="view" id="view-duplicates">
-        <div class="panel">
-          <h2>Clientes presentes em mais de uma lista</h2>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Cliente</th><th>Número</th><th>Qtd. de listas</th><th>Datas encontradas</th><th>Ações</th></tr></thead>
-              <tbody id="dupBody"></tbody>
-            </table>
-          </div>
-          <div id="dupEmpty" class="empty-state" style="display:none;"><div class="icon">✅</div>Nenhum cliente duplicado encontrado.</div>
-        </div>
-      </section>
-
-      <!-- ===== Análise de Preço ===== -->
-      <section class="view" id="view-priceanalysis">
-        <div class="panel">
-          <h2>Cruzamento com BPCS (Preços MSS × Histórico de vendas)</h2>
-          <p class="muted">Selecione o arquivo Excel exportado com as duas abas ("Preços MSS" e "Historico de Vendas"). O cruzamento é feito por produto + cliente, sempre usando a venda mais recente de cada combinação como "último valor vendido".</p>
-          <div class="search-bar">
-            <div class="field-row" style="flex:1;min-width:220px;margin-bottom:0;">
-              <label for="bpcsWorkbookInput">Arquivo Excel (abas "Preços MSS" + "Historico de Vendas")</label>
-              <input type="file" id="bpcsWorkbookInput" accept=".xlsx,.xls">
-            </div>
-          </div>
-          <button class="btn primary" id="btnCrossBpcsData">🔗 Cruzar dados</button>
-          <div id="bpcsCrossSummary" class="muted" style="margin-top:10px;font-size:13px;"></div>
-        </div>
-
-        <div class="panel">
-          <h2>Percentuais de reajuste</h2>
-          <p class="muted">Ajuste os percentuais para mais ou para menos; os cálculos são atualizados automaticamente e ficam salvos neste navegador.</p>
-          <div class="cards" id="rateFields" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));"></div>
-          <button class="btn primary" id="btnAddRateYear" type="button">+ Próximo ano</button>
-          <button class="btn danger" id="btnRemoveRateYear" type="button">− Ano anterior</button>
-          <button class="btn" id="btnResetRates">↺ Restaurar padrão</button>
-        </div>
-
-        <div class="panel">
-          <h2>Conferência rápida de itens (colar do Excel)</h2>
-          <p class="muted">Cole abaixo 5 colunas copiadas do Excel, nesta ordem: <strong>Linha do item</strong>, <strong>Número do item</strong>, <strong>Quantidade</strong> (padrão 0.001), <strong>Preço passado por vendas</strong>, <strong>Data</strong>. Ao cruzar, o app pede o número do cliente e mostra a última venda de cada item para esse cliente, junto com o range PFCT1 a PFCT5.</p>
-          <textarea id="quickPasteInput" rows="6" style="width:100%;font-family:monospace;font-size:13px;padding:10px;border:1px solid var(--border);border-radius:8px;" placeholder="Cole aqui (linha [TAB] item [TAB] quantidade [TAB] preço [TAB] data)…"></textarea>
-          <div style="margin-top:10px;">
-            <button class="btn primary" id="btnQuickPasteCross">🔗 Cruzar itens colados</button>
-          </div>
-          <div class="search-bar" style="margin-top:10px;">
-            <input type="number" id="quickPasteYearFilter" placeholder="Ano (ex.: 2025)" style="max-width:160px;">
-            <button class="btn" id="btnApplyYearToAll" type="button">📅 Aplicar ano a todas as linhas</button>
-            <span class="hint">Busca, em cada linha, a venda mais recente do ano informado; sem venda nesse ano, mantém a mais recente disponível.</span>
-          </div>
-          <div class="table-wrap" style="margin-top:14px;">
-            <table>
-              <thead><tr>
-                <th>Linha</th><th>Item</th><th>Qtd</th><th>Preço passado</th><th>Data informada</th>
-                <th>Último preço vendido</th><th>Data última venda</th>
-                <th>PFCT1</th><th>PFCT2</th><th>PFCT3</th><th>PFCT4</th><th>PFCT5</th>
-                <th>Variação vs MSS</th><th>Variação vs Último Vendido</th><th>Ação</th>
-              </tr></thead>
-              <tbody id="quickPasteBody"></tbody>
-            </table>
-          </div>
-          <div id="quickPasteEmpty" class="empty-state"><div class="icon">📋</div>Cole os itens acima e clique em "Cruzar itens colados".</div>
-        </div>
-
-        <div class="panel">
-          <h2>Calcular preço reajustado</h2>
-          <div style="margin-top:0;padding-top:0;">
-            <p class="muted" style="margin-top:0;">Usa os itens colados em "Conferência rápida de itens" acima: para cada item, pega o último preço vendido do cruzamento e aplica os percentuais acumulados de acordo com o ano da última venda (2024 ou antes: 2025+2026+2026 Extraordinário; 2025: 2026+2026 Extraordinário; 2026 em diante: só 2026 Extraordinário).</p>
-            <button class="btn primary" id="btnCalcReajusteItensColados">📥 Calcular reajuste dos itens colados</button>
-          </div>
-          <div class="table-wrap" style="margin-top:14px;">
-            <table>
-              <thead><tr>
-                <th>Linha</th><th>Item</th><th>Preço base (último vendido)</th><th>Ano última venda</th><th>Percentuais aplicados</th><th>Preço reajustado</th><th>Preço informado (vendedor)</th><th>% Diferença</th><th>Confere?</th><th>Faixa MSS</th>
-              </tr></thead>
-              <tbody id="reajusteItensBody"></tbody>
-            </table>
-          </div>
-          <div id="reajusteItensEmpty" class="empty-state"><div class="icon">📥</div>Cole itens em "Conferência rápida de itens" e clique em "Calcular reajuste dos itens colados".</div>
-        </div>
-      </section>
-
-      <!-- ===== Histórico ===== -->
-      <section class="view" id="view-history">
-        <div class="panel">
-          <h2>Últimas pesquisas (máx. 20)</h2>
-          <ul class="history-list" id="historyList"></ul>
-          <div id="historyEmpty" class="empty-state" style="display:none;"><div class="icon">🕘</div>Nenhuma pesquisa realizada ainda.</div>
-          <button class="btn danger small" id="btnClearHistory" style="margin-top:10px;">Limpar histórico</button>
-        </div>
-      </section>
-
-      <!-- ===== Configurações ===== -->
-      <section class="view" id="view-settings">
-        <div class="panel">
-          <h2>Banco de dados local</h2>
-          <p class="muted">Os dados extraídos ficam armazenados apenas neste navegador (IndexedDB). Nenhum arquivo é enviado para servidores externos.</p>
-          <button class="btn primary" id="btnSelectFolder2">📁 Selecionar pasta</button>
-          <button class="btn danger" id="btnClearIndex">🗑 Limpar índice completo</button>
-        </div>
-        <div class="panel">
-          <h2>Histórico de pesquisas</h2>
-          <button class="btn danger" id="btnClearHistory2">🗑 Limpar histórico</button>
-        </div>
-        <div class="panel">
-          <h2>Percentuais padrão de reajuste</h2>
-          <p class="muted">Define os anos e percentuais usados pelo botão <strong>"↺ Restaurar padrão"</strong> (em Análise de Preço) e reinseridos automaticamente caso um ano padrão seja removido por engano. Ficam salvos neste navegador.</p>
-          <div class="cards" id="defaultRateFields" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));"></div>
-          <button class="btn primary" id="btnAddDefaultRateYear" type="button">+ Adicionar ano padrão</button>
-          <button class="btn danger" id="btnRemoveDefaultRateYear" type="button">− Remover ano padrão</button>
-          <button class="btn" id="btnResetDefaultRatesFactory">↺ Restaurar valores de fábrica (5.9% / 4.9% / 8.9%)</button>
-        </div>
-        <div class="panel">
-          <h2>Integração com OneDrive / Excel Online</h2>
-          <p class="muted">Se os arquivos também estiverem em uma pasta do OneDrive, cole aqui o link web dessa pasta (copie o endereço ao abrir a pasta em onedrive.com). O botão "Abrir Excel" passará a abrir essa pasta no OneDrive em vez de baixar o arquivo, e o nome do arquivo é copiado para a área de transferência para você colar na busca do OneDrive.</p>
-          <div class="field-row">
-            <label for="oneDriveUrlInput">URL da pasta no OneDrive</label>
-            <input type="text" id="oneDriveUrlInput" placeholder="https://onedrive.live.com/?id=... ou https://empresa-my.sharepoint.com/...">
-            <span class="hint">Deixe em branco para manter o comportamento de baixar o arquivo localmente.</span>
-          </div>
-          <button class="btn primary" id="btnSaveOneDriveUrl">💾 Salvar</button>
-          <button class="btn" id="btnClearOneDriveUrl">Remover</button>
-        </div>
-        <div class="panel">
-          <h2>Sobre a abertura de arquivos</h2>
-          <p class="muted">Navegadores não permitem que uma página web lance diretamente um aplicativo externo (Excel) no computador do usuário. Sem uma pasta do OneDrive configurada acima, o "Abrir Excel" baixa o arquivo e o navegador oferece um botão "Abrir arquivo" na notificação de download, que abre no Excel com um clique. Isso só funciona para arquivos carregados na sessão atual (após selecionar/atualizar a pasta); caso contrário, será exibida uma orientação para reselecioná-la.</p>
-        </div>
-      </section>
-
-    </div>
-  </div>
-</div>
-
-<!-- ===== Preview Modal ===== -->
-<div class="modal-overlay" id="previewModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h3 id="previewTitle">Pré-visualização</h3>
-      <button class="close-x" data-close="previewModal">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="search-bar" style="margin-bottom:10px;">
-        <input type="text" id="previewFilter" placeholder="Filtro rápido nas linhas exibidas…">
-      </div>
-      <div class="table-wrap">
-        <table id="previewTable"><thead id="previewHead"></thead><tbody id="previewBody"></tbody></table>
-      </div>
-      <div class="pagination" id="previewPagination"></div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn" data-close="previewModal">Fechar</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===== Duplicate merge/compare Modal ===== -->
-<div class="modal-overlay" id="mergeModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h3 id="mergeTitle">Listas do cliente</h3>
-      <button class="close-x" data-close="mergeModal">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Data</th><th>Arquivo</th><th>Aba</th><th>SKUs indexados</th><th>Ações</th></tr></thead>
-          <tbody id="mergeBody"></tbody>
-        </table>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn" data-close="mergeModal">Fechar</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===== Popup: número do cliente para conferência rápida ===== -->
-<div class="modal-overlay" id="clientNumberModal">
-  <div class="modal" style="max-width:420px;">
-    <div class="modal-header">
-      <h3>Número do cliente</h3>
-      <button class="close-x" data-close="clientNumberModal">✕</button>
-    </div>
-    <div class="modal-body">
-      <p class="muted" style="margin-top:0;">Informe o número do cliente (ex: 35002315) para buscar as últimas vendas dos itens colados. Para incluir mais de um cliente do mesmo grupo, separe os números com <strong>+</strong> (ex: 35002315+35002316).</p>
-      <input type="text" id="clientNumberInput" placeholder="Ex: 35002315+35002316" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;">
-    </div>
-    <div class="modal-footer">
-      <button class="btn" data-close="clientNumberModal">Cancelar</button>
-      <button class="btn primary" id="btnConfirmClientNumber">Buscar</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="calcExplanationModal">
-  <div class="modal" style="max-width:540px;">
-    <div class="modal-header">
-      <h3>Explicação do cálculo</h3>
-      <button class="close-x" data-close="calcExplanationModal">✕</button>
-    </div>
-    <div class="modal-body">
-      <div id="calcExplanationContent" style="line-height:1.7;font-size:13px;">
-        Selecione uma linha para ver o cálculo detalhado.
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn" data-close="calcExplanationModal">Fechar</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="bpcsComparisonModal">
-  <div class="modal" style="max-width:1100px;">
-    <div class="modal-header">
-      <h3>Comparativo gerenciamento</h3>
-      <button class="close-x" data-close="bpcsComparisonModal">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="search-bar">
-        <input type="text" id="bpcsFilterCliente" placeholder="Filtrar por cliente…">
-        <input type="text" id="bpcsFilterProduto" placeholder="Filtrar por produto…">
-        <button class="btn" id="btnExportBpcsCsv">⬇ CSV</button>
-        <button class="btn" id="btnExportBpcsXlsx">⬇ Excel</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr id="bpcsComparisonHead">
-            <th>Cliente</th><th>ID</th><th>Produto</th><th>Descrição</th><th>Qtd</th>
-            <th>Último valor vendido</th><th>Data</th>
-            <th>PFCT1</th><th>PFCT2</th><th>PFCT3</th><th>PFCT4</th><th>PFCT5</th>
-            <th>Variação vs MSS</th><th>Ação</th>
-          </tr></thead>
-          <tbody id="bpcsComparisonBody"></tbody>
-        </table>
-      </div>
-      <div id="bpcsComparisonEmpty" class="empty-state"><div class="icon">🔗</div>Selecione o arquivo Excel acima e clique em "Cruzar dados".</div>
-      <div class="pagination" id="bpcsComparisonPagination"></div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn" data-close="bpcsComparisonModal">Fechar</button>
-    </div>
-  </div>
-</div>
-
-<button class="fab-icon" id="btnOpenBpcsComparison" type="button" title="Comparativo gerenciamento">🔗</button>
-
-<div id="toastHost"></div>
-
-<script>
-'use strict';
-/* =========================================================================
-   Catálogo de Listas de Preço MSS
-   Arquivo único: HTML + CSS + JS.
-   Classes: DatabaseManager, ExcelImporter, SearchEngine, DuplicateAnalyzer,
-            PreviewModal, ExportManager, UIManager
-   ========================================================================= */
-
-/* ---------- Utilidades gerais ---------- */
-function normalizeText(s){
-  return String(s == null ? '' : s)
-    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-    .toLowerCase().trim();
+function useLocalStorage(key, initial) {
+  const [value, setValue] = useState(() => localStorage.getItem(key) ?? initial);
+  useEffect(() => { if (value) localStorage.setItem(key, value); }, [key, value]);
+  return [value, setValue];
 }
-function debounce(fn, delay){
-  let t;
-  return function(...args){
-    clearTimeout(t);
-    t = setTimeout(()=>fn.apply(this,args), delay);
+
+/* ---------------- Dynamics API (fetch-based, paginated via @odata.nextLink) ---------------- */
+
+const LEAD_SELECT = [
+  "leadid","fullname","companyname","emailaddress1","createdon","modifiedon",
+  "statuscode","statecode","address1_city","address1_country","_ownerid_value"
+].join(",");
+
+async function fetchAllPages(url, token) {
+  const results = [];
+  let nextUrl = url;
+  while (nextUrl) {
+    const resp = await fetch(nextUrl, {
+      headers: {
+        Authorization: "Bearer " + token,
+        Accept: "application/json",
+        "OData-MaxVersion": "4.0",
+        "OData-Version": "4.0",
+        Prefer: 'odata.include-annotations="*"'
+      }
+    });
+    if (!resp.ok) {
+      const body = await resp.text().catch(() => "");
+      throw new Error("Erro Dynamics 365 (" + resp.status + "): " + body.slice(0, 200));
+    }
+    const data = await resp.json();
+    results.push(...(data.value || []));
+    nextUrl = data["@odata.nextLink"];
+  }
+  return results;
+}
+
+function mapLead(raw) {
+  return {
+    leadid: raw.leadid,
+    fullname: raw.fullname,
+    companyname: raw.companyname,
+    emailaddress1: raw.emailaddress1,
+    createdon: raw.createdon,
+    modifiedon: raw.modifiedon,
+    statuscodeLabel: raw["statuscode@OData.Community.Display.V1.FormattedValue"] || "Não informado",
+    statecodeLabel: raw["statecode@OData.Community.Display.V1.FormattedValue"] || "Não informado",
+    address1_city: raw.address1_city || "Não informado",
+    address1_country: raw.address1_country || "Não informado",
+    ownerName: raw["_ownerid_value@OData.Community.Display.V1.FormattedValue"] || "Não atribuído"
   };
 }
-function escapeHtml(s){
-  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function formatCurrency(v){
-  return new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'}).format(Number(v) || 0);
-}
-function formatMssRangeValue(v){
-  if(v === undefined || v === null || String(v).trim() === '') return '<span class="muted">–</span>';
-  const numeric = Number(String(v).replace(',', '.'));
-  return Number.isFinite(numeric) ? formatCurrency(numeric) : escapeHtml(v);
+
+function buildFilterClause(f) {
+  const clauses = [];
+  if (f.startDate) clauses.push("createdon ge " + f.startDate);
+  if (f.endDate) clauses.push("createdon le " + f.endDate);
+  if (f.city) clauses.push("address1_city eq '" + f.city.replace(/'/g, "''") + "'");
+  if (f.country) clauses.push("address1_country eq '" + f.country.replace(/'/g, "''") + "'");
+  return clauses.join(" and ");
 }
 
-/* =========================================================================
-   PriceAnalyzer — calcula preços reajustados a partir do último valor vendido,
-   aplicando percentuais editáveis para 2025, 2026 e 2026 Extraordinário.
-   Percentuais e linhas comparativas ficam persistidos no localStorage.
-   ========================================================================= */
-class PriceAnalyzer {
-  constructor(){
-    this.RATES_KEY = 'mss_price_rates';
-    this.DEFAULTS_KEY = 'mss_price_rates_defaults';
-    this.factoryDefaults = {years: [{year: 2025, rate: 5.9}, {year: 2026, rate: 4.9}, {year: 2026, rate: 8.9, label: '2026 Extraordinário'}]};
-    this.defaultRates = this.loadDefaultRates();
-    this.rates = this.loadRates();
-    this.saveRates();
+const CACHE_TTL_MS = 10 * 60 * 1000;
+
+async function fetchLeads(apiUrl, token, filters, useCache) {
+  const filterClause = buildFilterClause(filters);
+  const cacheKey = "leads-dashboard:cache:" + apiUrl + "|" + filterClause;
+
+  if (useCache) {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
+      if (cached && cached.expiresAt > Date.now()) return cached.value;
+    } catch (e) { /* ignore corrupt cache */ }
   }
 
-  /** Os "padrões" usados por "Restaurar padrão" e para autocorreção de anos ausentes
-   *  são editáveis em Configurações e ficam salvos separadamente do que está ativo. */
-  loadDefaultRates(){
-    try{
-      const saved = JSON.parse(localStorage.getItem(this.DEFAULTS_KEY) || '{}');
-      if(Array.isArray(saved.years) && saved.years.length){
-        return {years: saved.years.filter(r => Number.isFinite(Number(r.year))).map(r => ({...r, year: Number(r.year), rate: Number(r.rate) || 0}))};
-      }
-    }catch{ /* usa o padrão de fábrica abaixo */ }
-    return {years: this.factoryDefaults.years.map(rate => ({...rate}))};
-  }
-  saveDefaultRates(){ localStorage.setItem(this.DEFAULTS_KEY, JSON.stringify(this.defaultRates)); }
-  resetDefaultsToFactory(){ this.defaultRates = {years: this.factoryDefaults.years.map(rate => ({...rate}))}; this.saveDefaultRates(); }
+  const params = new URLSearchParams();
+  params.set("$select", LEAD_SELECT);
+  params.set("$orderby", "createdon desc");
+  if (filterClause) params.set("$filter", filterClause);
 
-  loadRates(){
-    try{
-      const saved = JSON.parse(localStorage.getItem(this.RATES_KEY) || '{}');
-      const years = Array.isArray(saved.years)
-        ? saved.years.filter(r => Number.isFinite(Number(r.year))).map(r => ({...r, year: Number(r.year), rate: Number(r.rate) || 0}))
-        : [
-          {year: 2025, rate: Number(saved.r2025) || 5.9},
-          {year: 2026, rate: Number(saved.r2026) || 4.9},
-          {year: 2026, rate: Number(saved.r2026x) || 8.9, label: '2026 Extraordinário'}
-        ];
-      // Configurações salvas antes da criação de um ano (ex.: 2025) ficam sem ele para
-      // sempre, pois nunca é reaproveitado — sem isso, vendas antigas deixam de receber
-      // esse percentual no cálculo do reajuste. Reinsere qualquer ano padrão ausente.
-      this.defaultRates.years.forEach(defaultRate => {
-        const exists = years.some(r => r.year === defaultRate.year && (r.label || '') === (defaultRate.label || ''));
-        if(!exists) years.push({...defaultRate});
-      });
-      years.sort((a, b) => a.year - b.year || (a.label ? 1 : 0) - (b.label ? 1 : 0));
-      return {years};
-    }
-    catch{ return {years: this.defaultRates.years.map(rate => ({...rate}))}; }
-  }
-  saveRates(){ localStorage.setItem(this.RATES_KEY, JSON.stringify(this.rates)); }
-  resetRates(){ this.rates = {years: this.defaultRates.years.map(rate => ({...rate}))}; this.saveRates(); }
+  const url = apiUrl.replace(/\/+$/, "") + "/api/data/v9.2/leads?" + params.toString();
+  const raw = await fetchAllPages(url, token);
+  const leads = raw.map(mapLead);
 
-  /** Aplica os percentuais configurados sobre um valor base. */
-  calculate(value){
-    const v = Number(value) || 0;
-    let current = v;
-    const values = {};
-    this.rates.years.forEach((rate, index) => {
-      current *= 1 + rate.rate / 100;
-      values[index] = current;
-    });
-    return values;
-  }
+  try {
+    sessionStorage.setItem(cacheKey, JSON.stringify({ value: leads, expiresAt: Date.now() + CACHE_TTL_MS }));
+  } catch (e) { /* storage full - ignore */ }
+
+  return leads;
 }
 
-/** Lê uma célula de `row` tentando várias variações de nome de coluna (maiúsc./minúsc.). */
-function getField(row, ...names){
-  for(const n of names){
-    if(row[n] !== undefined && row[n] !== null) return row[n];
+/* ---------------- Dynamics API (Xrm.WebApi, used when running inside Dynamics 365) ---------------- */
+
+const XRM_AVAILABLE = typeof Xrm !== "undefined" && Xrm.WebApi && typeof Xrm.WebApi.retrieveMultipleRecords === "function";
+
+async function fetchAllPagesXrm(options) {
+  const results = [];
+  let query = options;
+  while (query) {
+    const page = await Xrm.WebApi.retrieveMultipleRecords("lead", query);
+    results.push(...(page.entities || []));
+    // nextLink is a full URL; Xrm.WebApi expects only the query string ("?...") for subsequent calls
+    query = page.nextLink ? "?" + page.nextLink.split("?")[1] : null;
   }
-  const lowerNames = names.map(n => n.toLowerCase());
-  for(const key of Object.keys(row)){
-    if(lowerNames.includes(key.trim().toLowerCase())) return row[key];
-  }
-  return '';
-}
-/** Converte uma data no formato AAAAMMDD (padrão BPCS) para DD/MM/AAAA. */
-function formatBpcsDate(v){
-  const s = String(v == null ? '' : v).trim();
-  if(/^\d{8}$/.test(s)) return `${s.slice(6,8)}/${s.slice(4,6)}/${s.slice(0,4)}`;
-  return s;
-}
-/** Normaliza código de produto/cliente para cruzamento: remove espaços, zeros à
- *  esquerda (quando só dígitos) e ignora maiúsc./minúsc. — evita falha de match
- *  entre um mesmo código vindo formatado como texto numa aba e número na outra. */
-function normalizeCode(v){
-  let s = String(v == null ? '' : v).trim();
-  if(/^\d+$/.test(s)) s = s.replace(/^0+(?=\d)/, '');
-  return s.toUpperCase();
+  return results;
 }
 
-/** Lê uma planilha procurando sozinho a linha de cabeçalho (que pode não ser a
- *  linha 1, ex.: tabelas do Excel que começam mais abaixo) — basta informar
- *  colunas obrigatórias que devem aparecer nela. Retorna array de objetos. */
-function sheetToRowsAutoHeader(ws, requiredCols){
-  const raw = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
-  const requiredLower = requiredCols.map(c => c.toLowerCase());
-  let headerRowIdx = -1;
-  for(let i = 0; i < raw.length; i++){
-    const cells = raw[i].map(v => String(v == null ? '' : v).trim().toLowerCase());
-    if(requiredLower.every(c => cells.includes(c))){ headerRowIdx = i; break; }
+async function fetchLeadsXrm(filters, useCache) {
+  const filterClause = buildFilterClause(filters);
+  const cacheKey = "leads-dashboard:cache:xrm|" + filterClause;
+
+  if (useCache) {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
+      if (cached && cached.expiresAt > Date.now()) return cached.value;
+    } catch (e) { /* ignore corrupt cache */ }
   }
-  if(headerRowIdx === -1) return [];
-  const headers = raw[headerRowIdx].map(v => String(v == null ? '' : v).trim());
-  return raw.slice(headerRowIdx + 1)
-    .filter(r => r.some(v => v !== '' && v !== undefined && v !== null))
-    .map(r => {
-      const obj = {};
-      headers.forEach((h, idx) => { if(h) obj[h] = r[idx]; });
-      obj.__columns = r;
-      return obj;
-    });
+
+  const params = new URLSearchParams();
+  params.set("$select", LEAD_SELECT);
+  params.set("$orderby", "createdon desc");
+  if (filterClause) params.set("$filter", filterClause);
+
+  const raw = await fetchAllPagesXrm("?" + params.toString());
+  const leads = raw.map(mapLead);
+
+  try {
+    sessionStorage.setItem(cacheKey, JSON.stringify({ value: leads, expiresAt: Date.now() + CACHE_TTL_MS }));
+  } catch (e) { /* storage full - ignore */ }
+
+  return leads;
 }
 
-/* =========================================================================
-   SalesComparisonEngine — cruza o export da lista de preços MSS (query
-   ESP/IIM/ZLI) com o export do histórico de vendas (query SDD/IIM/RCM),
-   agrupando por produto + cliente e usando sempre a venda mais recente.
-   ========================================================================= */
-class SalesComparisonEngine {
-  constructor(priceAnalyzer){
-    this.priceAnalyzer = priceAnalyzer;
-    this.mssPrices = new Map(); // produto -> {desc, ums, pfct1, rangeValues}
-    this.salesRows = [];
-    this.comparison = [];
+/* ---------------- CSV import (local file, e.g. exports from Dynamics) ---------------- */
+
+// Accepts dd/mm/yyyy (BR format used in the CSV export); falls back to native Date parsing.
+function parseCsvDate(str) {
+  if (!str) return null;
+  const brMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(str.trim());
+  if (brMatch) {
+    const [, d, m, y] = brMatch;
+    const date = new Date(Number(y), Number(m) - 1, Number(d));
+    return isNaN(date.getTime()) ? null : date.toISOString();
   }
-
-  /** Lê um único workbook contendo as duas abas (preços MSS + histórico de vendas),
-   *  identificando cada aba pelo nome ou, na falta dele, pelas colunas presentes. */
-  async loadFromWorkbook(file){
-    const buffer = await file.arrayBuffer();
-    const wb = XLSX.read(buffer, {type:'array', cellDates:false});
-
-    const findSheet = (nameHints, columnHints) => {
-      let sheetName = wb.SheetNames.find(n => nameHints.some(h => n.toLowerCase().includes(h)));
-      if(!sheetName){
-        sheetName = wb.SheetNames.find(n => sheetToRowsAutoHeader(wb.Sheets[n], columnHints).length > 0);
-      }
-      return sheetName ? wb.Sheets[sheetName] : null;
-    };
-
-    const wsPrecos = findSheet(['preço', 'preco', 'mss'], ['PRKEY', 'PFCT1']);
-    const wsVendas = findSheet(['venda', 'historico', 'histórico'], ['COD', 'PRECO']);
-
-    if(!wsPrecos || !wsVendas){
-      throw new Error('Não foi possível identificar as duas abas (Preços MSS / Historico de Vendas) no arquivo.');
-    }
-
-    this._parseMssSheet(wsPrecos);
-    this._parseSalesSheet(wsVendas);
-  }
-
-  _parseMssSheet(ws){
-    const rows = sheetToRowsAutoHeader(ws, ['PRKEY', 'PFCT1']);
-    this.mssPrices.clear();
-    for(const row of rows){
-      const produto = normalizeCode(getField(row,'PRKEY'));
-      if(!produto) continue;
-      // a query já vem ordenada por PFCT1 DESC; quando há mais de uma linha por
-      // produto (várias faixas/vigências), mantém a primeira (maior preço/mais recente).
-      if(this.mssPrices.has(produto)) continue;
-      this.mssPrices.set(produto, {
-        desc: String(getField(row,'PTGDESC') || ''),
-        ums: String(getField(row,'IUMS') || ''),
-        pfct1: Number(getField(row,'PFCT1')) || 0,
-        rangeValues: (row.__columns || []).slice(12, 17)
-      });
-    }
-  }
-
-  _parseSalesSheet(ws){
-    const rows = sheetToRowsAutoHeader(ws, ['COD', 'PRECO']);
-    this.salesRows = rows.map(row => ({
-      cod: normalizeCode(getField(row,'COD')),
-      qtd: Number(getField(row,'QTD')) || 0,
-      preco: Number(getField(row,'PRECO')) || 0,
-      clienteId: normalizeCode(getField(row,'ID')),
-      data: String(getField(row,'DATA') || ''),
-      cliente: String(getField(row,'CLIENTE') || '')
-    })).filter(r => r.cod && r.clienteId);
-  }
-
-  /** Agrupa por produto+cliente, mantendo somente a venda com a maior data (mais recente). */
-  buildComparison(){
-    const groups = new Map();
-    for(const r of this.salesRows){
-      const key = r.cod + '|' + r.clienteId;
-      const existing = groups.get(key);
-      if(!existing || r.data > existing.data) groups.set(key, r);
-    }
-    this.comparison = Array.from(groups.values()).map(r=>{
-      const mss = this.mssPrices.get(r.cod);
-      const calc = this.priceAnalyzer.calculate(r.preco);
-      const precoMss = mss ? mss.pfct1 : null;
-      return {
-        cliente: r.cliente,
-        clienteId: r.clienteId,
-        produto: r.cod,
-        descricao: mss ? mss.desc : '',
-        qtd: r.qtd,
-        ultimoValor: r.preco,
-        data: r.data,
-        precoMss,
-        mssRange: mss ? mss.rangeValues : [],
-        rateValues: calc,
-        variacaoMss: (precoMss != null && precoMss > 0) ? ((r.preco - precoMss) / precoMss) * 100 : null
-      };
-    }).sort((a,b)=> (a.cliente||'').localeCompare(b.cliente||'') || (a.produto||'').localeCompare(b.produto||''));
-    return this.comparison;
-  }
+  const fallback = new Date(str);
+  return isNaN(fallback.getTime()) ? null : fallback.toISOString();
 }
 
-/* =========================================================================
-   DatabaseManager — encapsula todo o acesso ao IndexedDB.
-   Stores:
-     files   (keyPath: filePath)  -> fingerprint de cada arquivo já indexado
-     records (keyPath: id, autoIncrement) -> um registro por aba/cliente
-   ========================================================================= */
-class DatabaseManager {
-  constructor(){
-    this.dbName = 'mss_price_catalog';
-    this.version = 2;
-    this.db = null;
-  }
-
-  open(){
-    return new Promise((resolve, reject)=>{
-      const req = indexedDB.open(this.dbName, this.version);
-      req.onupgradeneeded = (e)=>{
-        const db = e.target.result;
-        if(!db.objectStoreNames.contains('files')){
-          db.createObjectStore('files', {keyPath:'filePath'});
-        }
-        if(!db.objectStoreNames.contains('records')){
-          const store = db.createObjectStore('records', {keyPath:'id', autoIncrement:true});
-          store.createIndex('clientNumber','clientNumber',{unique:false});
-          store.createIndex('fileDate','fileDate',{unique:false});
-          store.createIndex('fileName','fileName',{unique:false});
-          store.createIndex('filePath','filePath',{unique:false});
-        }
-        if(!db.objectStoreNames.contains('settings')){
-          db.createObjectStore('settings', {keyPath:'key'});
-        }
-      };
-      req.onsuccess = (e)=>{ this.db = e.target.result; resolve(this.db); };
-      req.onerror = (e)=> reject(e.target.error);
-    });
-  }
-
-  /** Guarda valores diversos (ex.: handle da pasta selecionada) para persistir entre sessões. */
-  getSetting(key){
-    return new Promise((resolve,reject)=>{
-      const req = this._tx(['settings'],'readonly').objectStore('settings').get(key);
-      req.onsuccess = ()=>resolve(req.result ? req.result.value : null);
-      req.onerror = (e)=>reject(e.target.error);
-    });
-  }
-
-  putSetting(key, value){
-    return new Promise((resolve,reject)=>{
-      const req = this._tx(['settings'],'readwrite').objectStore('settings').put({key, value});
-      req.onsuccess = ()=>resolve();
-      req.onerror = (e)=>reject(e.target.error);
-    });
-  }
-
-  _tx(stores, mode){
-    return this.db.transaction(stores, mode);
-  }
-
-  getFileEntry(filePath){
-    return new Promise((resolve,reject)=>{
-      const req = this._tx(['files'],'readonly').objectStore('files').get(filePath);
-      req.onsuccess = ()=>resolve(req.result || null);
-      req.onerror = (e)=>reject(e.target.error);
-    });
-  }
-
-  getAllFileEntries(){
-    return new Promise((resolve,reject)=>{
-      const req = this._tx(['files'],'readonly').objectStore('files').getAll();
-      req.onsuccess = ()=>resolve(req.result || []);
-      req.onerror = (e)=>reject(e.target.error);
-    });
-  }
-
-  deleteFileEntry(filePath){
-    return new Promise((resolve,reject)=>{
-      const req = this._tx(['files'],'readwrite').objectStore('files').delete(filePath);
-      req.onsuccess = ()=>resolve();
-      req.onerror = (e)=>reject(e.target.error);
-    });
-  }
-
-  putFileEntry(entry){
-    return new Promise((resolve,reject)=>{
-      const req = this._tx(['files'],'readwrite').objectStore('files').put(entry);
-      req.onsuccess = ()=>resolve();
-      req.onerror = (e)=>reject(e.target.error);
-    });
-  }
-
-  deleteRecordsByFilePath(filePath){
-    return new Promise((resolve,reject)=>{
-      const tx = this._tx(['records'],'readwrite');
-      const idx = tx.objectStore('records').index('filePath');
-      const req = idx.openCursor(IDBKeyRange.only(filePath));
-      req.onsuccess = (e)=>{
-        const cursor = e.target.result;
-        if(cursor){ cursor.delete(); cursor.continue(); }
-        else resolve();
-      };
-      req.onerror = (e)=>reject(e.target.error);
-    });
-  }
-
-  addRecords(records){
-    return new Promise((resolve,reject)=>{
-      const tx = this._tx(['records'],'readwrite');
-      const store = tx.objectStore('records');
-      records.forEach(r=>store.add(r));
-      tx.oncomplete = ()=>resolve();
-      tx.onerror = (e)=>reject(e.target.error);
-    });
-  }
-
-  getAllRecords(){
-    return new Promise((resolve,reject)=>{
-      const req = this._tx(['records'],'readonly').objectStore('records').getAll();
-      req.onsuccess = ()=>resolve(req.result || []);
-      req.onerror = (e)=>reject(e.target.error);
-    });
-  }
-
-  clearAll(){
-    return new Promise((resolve,reject)=>{
-      const tx = this._tx(['files','records'],'readwrite');
-      tx.objectStore('files').clear();
-      tx.objectStore('records').clear();
-      tx.oncomplete = ()=>resolve();
-      tx.onerror = (e)=>reject(e.target.error);
-    });
-  }
+function mapCsvRow(row) {
+  // Supports three CSV schemas: friendly export names (Owner/Name/Company/...),
+  // raw Dataverse field names (fullname/companyname/address1_city/...), and
+  // Portuguese exports (Nome/Empresa/Cidade/Pais/Status/Prioridade/Criado Em/...).
+  const name = row.fullname || row.Name || row.Nome || null;
+  const company = row.companyname || row.Company || row.Empresa || null;
+  const createdon = parseCsvDate(row.createdon || row.CreatedOn || row["Criado Em"]) || new Date().toISOString();
+  return {
+    leadid: row.leadid || row.Topic || (company || "") + "|" + createdon,
+    fullname: name,
+    companyname: company,
+    emailaddress1: row.emailaddress1 || row.Email || row.Email || null,
+    createdon,
+    modifiedon: parseCsvDate(row.modifiedon || row.ModifiedOn || row["Modificado Em"]) || createdon,
+    statuscodeLabel: row.statuscode || row.StatusReason || row.Status || "Não informado",
+    statecodeLabel: row.Priority || row.Prioridade || "Não informado",
+    address1_city: row.address1_city || row.City || row.Cidade || "Não informado",
+    address1_country: row.address1_country || row.Country || row.Pais || "Não informado",
+    ownerName: row.Owner || "Não atribuído"
+  };
 }
 
-/* =========================================================================
-   ExcelImporter — lê arquivos .xlsx de uma FileList, extrai os dados de
-   cada aba (cliente) e persiste no DatabaseManager de forma incremental.
-   ========================================================================= */
-class ExcelImporter {
-  constructor(dbManager){
-    this.db = dbManager;
-    this.SKU_KEYWORDS = ['sku','material','codigo material','código material','product code','item'];
-    this.sessionFileMap = new Map(); // filePath -> File (para "Abrir Excel" na sessão atual)
-  }
-
-  extractDateFromName(fileName){
-    const m = fileName.match(/(\d{4}-\d{2}-\d{2})/);
-    return m ? m[1] : null;
-  }
-
-  /** Procura o nome do cliente na coluna J (idx 9) e, se não achar, na coluna K (idx 10). */
-  findClientName(rows){
-    const isClientLabel = (val)=>{
-      const norm = normalizeText(val);
-      return norm === 'cliente' || norm === 'nome do cliente' || norm === 'nome cliente';
-    };
-
-    // 1) Se a coluna J/K tiver uma linha com o rótulo "Cliente" ou "Nome do Cliente",
-    //    o valor da linha logo abaixo é considerado o nome do cliente.
-    for(const colIdx of [9, 10]){
-      for(let r = 0; r < rows.length - 1; r++){
-        const label = rows[r] ? rows[r][colIdx] : undefined;
-        if(typeof label === 'string' && isClientLabel(label)){
-          const below = rows[r+1] ? rows[r+1][colIdx] : undefined;
-          if(typeof below === 'string' && below.trim().length > 1) return below.trim();
-        }
-      }
-    }
-
-    // 2) Caso não haja rótulo, usa o primeiro valor textual válido encontrado na coluna.
-    for(const colIdx of [9, 10]){
-      for(const row of rows){
-        const val = row ? row[colIdx] : undefined;
-        if(typeof val === 'string'){
-          const trimmed = val.trim();
-          if(trimmed.length > 1 && isNaN(Number(trimmed.replace(',','.')))){
-            return trimmed;
-          }
-        }
-      }
-    }
-    return '';
-  }
-
-  /** Localiza uma coluna de SKU pelo cabeçalho e retorna a lista de valores únicos abaixo dela. */
-  extractSkuList(rows){
-    const maxHeaderScan = Math.min(10, rows.length);
-    for(let r = 0; r < maxHeaderScan; r++){
-      const row = rows[r] || [];
-      for(let c = 0; c < row.length; c++){
-        const norm = normalizeText(row[c]);
-        if(this.SKU_KEYWORDS.some(k => norm === k || norm.startsWith(k))){
-          const skuSet = new Set();
-          for(let rr = r+1; rr < rows.length; rr++){
-            const v = rows[rr] ? rows[rr][c] : undefined;
-            if(v !== undefined && v !== null && String(v).trim() !== ''){
-              skuSet.add(String(v).trim());
-            }
-            if(skuSet.size >= 2000) break; // proteção contra planilhas atípicas
-          }
-          return Array.from(skuSet);
-        }
-      }
-    }
-    return [];
-  }
-
-  /**
-   * Processa arquivos Excel, atualizando o índice de forma incremental.
-   * Aceita tanto uma FileList (input webkitdirectory) quanto um array de
-   * entradas {file, path} (obtidas via File System Access API).
-   */
-  async processFileList(fileList, onProgress){
-    const entries = Array.from(fileList)
-      .map(item => (item instanceof File) ? {file:item, path:(item.webkitRelativePath || item.name)} : item)
-      .filter(e => /\.xlsx?$/i.test(e.file.name));
-    let added = 0, skipped = 0, errors = 0, removed = 0;
-    const total = entries.length;
-
-    // remove do índice qualquer arquivo que já foi indexado antes mas não está mais na pasta
-    const currentPaths = new Set(entries.map(e => e.path));
-    const knownFiles = await this.db.getAllFileEntries();
-    for(const fileEntry of knownFiles){
-      if(!currentPaths.has(fileEntry.filePath)){
-        await this.db.deleteRecordsByFilePath(fileEntry.filePath);
-        await this.db.deleteFileEntry(fileEntry.filePath);
-        this.sessionFileMap.delete(fileEntry.filePath);
-        removed++;
-      }
-    }
-
-    for(let i = 0; i < total; i++){
-      const file = entries[i].file;
-      const filePath = entries[i].path;
-      this.sessionFileMap.set(filePath, file);
-
-      const fingerprint = `${file.lastModified}|${file.size}`;
-      const existing = await this.db.getFileEntry(filePath);
-
-      if(existing && existing.fingerprint === fingerprint){
-        skipped++;
-        if(onProgress) onProgress({current:i+1, total, fileName:file.name, status:'skip'});
-        continue;
-      }
-
-      try{
-        const buffer = await file.arrayBuffer();
-        const workbook = XLSX.read(buffer, {type:'array', cellDates:false});
-        const fileDate = this.extractDateFromName(file.name) || 'Data desconhecida';
-
-        if(existing) await this.db.deleteRecordsByFilePath(filePath);
-
-        const newRecords = [];
-        for(const sheetName of workbook.SheetNames){
-          const ws = workbook.Sheets[sheetName];
-          const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''});
-          const clientName = this.findClientName(rows);
-          const skuList = this.extractSkuList(rows);
-          const previewRows = rows.slice(0, 50);
-
-          newRecords.push({
-            clientNumber: sheetName,
-            clientName: clientName || '(nome não encontrado)',
-            fileName: file.name,
-            fileDate,
-            sheetName,
-            filePath,
-            skuList,
-            previewRows
-          });
-        }
-
-        await this.db.addRecords(newRecords);
-        await this.db.putFileEntry({filePath, fileName:file.name, fileDate, fingerprint, indexedAt:Date.now()});
-        added += newRecords.length;
-      }catch(err){
-        console.error('Erro ao processar', file.name, err);
-        errors++;
-      }
-
-      if(onProgress) onProgress({current:i+1, total, fileName:file.name, status:'ok'});
-      // cede o event loop periodicamente para manter a UI responsiva
-      if(i % 3 === 0) await new Promise(r=>setTimeout(r,0));
-    }
-
-    return {added, skipped, errors, removed, totalFiles: total};
-  }
-}
-
-/* =========================================================================
-   SearchEngine — busca em memória (rápida) sobre os registros carregados
-   do IndexedDB, com suporte a filtro por campo.
-   ========================================================================= */
-class SearchEngine {
-  constructor(){
-    this.records = [];
-  }
-
-  setRecords(records){
-    this.records = records;
-  }
-
-  search(query, field){
-    const q = normalizeText(query);
-    if(!q) return this.records.slice();
-
-    return this.records.filter(r=>{
-      switch(field){
-        case 'clientName': return normalizeText(r.clientName).includes(q);
-        case 'clientNumber': return normalizeText(r.clientNumber).includes(q);
-        case 'fileDate': return normalizeText(r.fileDate).includes(q);
-        case 'fileName': return normalizeText(r.fileName).includes(q);
-        case 'sku': return (r.skuList||[]).some(s => normalizeText(s).includes(q));
-        default:
-          return normalizeText(r.clientName).includes(q) ||
-                 normalizeText(r.clientNumber).includes(q) ||
-                 normalizeText(r.fileDate).includes(q) ||
-                 normalizeText(r.fileName).includes(q) ||
-                 (r.skuList||[]).some(s => normalizeText(s).includes(q));
-      }
+function parseLeadsCsv(file) {
+  return new Promise((resolve, reject) => {
+    Papa.parse(file, {
+      header: true,
+      delimiter: ";",
+      skipEmptyLines: true,
+      complete: (results) => {
+        try {
+          const leads = results.data
+            .filter(row => row && (row.Company || row.Name || row.companyname || row.fullname || row.emailaddress1 || row.Nome || row.Empresa || row.Email))
+            .map(mapCsvRow);
+          resolve(leads);
+        } catch (e) { reject(e); }
+      },
+      error: reject
     });
-  }
-}
-
-/* =========================================================================
-   DuplicateAnalyzer — agrupa registros por número de cliente e identifica
-   quais aparecem em mais de uma data/arquivo.
-   ========================================================================= */
-class DuplicateAnalyzer {
-  analyze(records){
-    const groups = new Map();
-    for(const r of records){
-      if(!groups.has(r.clientNumber)) groups.set(r.clientNumber, []);
-      groups.get(r.clientNumber).push(r);
-    }
-    const duplicates = [];
-    for(const [clientNumber, list] of groups){
-      const distinctDates = new Set(list.map(r=>r.fileDate));
-      const distinctFiles = new Set(list.map(r=>r.fileName));
-      if(distinctFiles.size > 1){
-        duplicates.push({
-          clientNumber,
-          clientName: list.find(r=>r.clientName && r.clientName !== '(nome não encontrado)')?.clientName || list[0].clientName,
-          count: list.length,
-          dates: Array.from(distinctDates).sort(),
-          records: list
-        });
-      }
-    }
-    duplicates.sort((a,b)=> b.count - a.count);
-    return duplicates;
-  }
-}
-
-/* =========================================================================
-   PreviewModal — exibe as primeiras 50 linhas cacheadas de uma aba,
-   com paginação e filtro rápido.
-   ========================================================================= */
-class PreviewModal {
-  constructor(){
-    this.pageSize = 10;
-    this.currentPage = 1;
-    this.rows = [];
-    this.filteredRows = [];
-  }
-
-  open(record){
-    document.getElementById('previewTitle').textContent =
-      `${record.clientName} — Cliente ${record.clientNumber} · ${record.fileName} (${record.sheetName})`;
-    this.rows = record.previewRows || [];
-    this.filteredRows = this.rows;
-    this.currentPage = 1;
-    document.getElementById('previewFilter').value = '';
-    this.render();
-    document.getElementById('previewModal').classList.add('active');
-  }
-
-  applyFilter(term){
-    const q = normalizeText(term);
-    this.filteredRows = !q ? this.rows : this.rows.filter(row =>
-      row.some(cell => normalizeText(cell).includes(q))
-    );
-    this.currentPage = 1;
-    this.render();
-  }
-
-  render(){
-    const head = document.getElementById('previewHead');
-    const body = document.getElementById('previewBody');
-    const pag = document.getElementById('previewPagination');
-
-    const headerRow = this.rows[0] || [];
-    head.innerHTML = '<tr>' + headerRow.map((c,i)=>`<th>${escapeHtml(c || 'Col ' + String.fromCharCode(65+i))}</th>`).join('') + '</tr>';
-
-    const totalPages = Math.max(1, Math.ceil(this.filteredRows.length / this.pageSize));
-    this.currentPage = Math.min(this.currentPage, totalPages);
-    const start = (this.currentPage-1) * this.pageSize;
-    const pageRows = this.filteredRows.slice(start, start + this.pageSize);
-
-    body.innerHTML = pageRows.map(row=>{
-      const cells = headerRow.map((_,i)=> `<td>${escapeHtml(row[i])}</td>`).join('');
-      return `<tr>${cells}</tr>`;
-    }).join('') || `<tr><td colspan="${Math.max(1,headerRow.length)}" class="muted">Nenhuma linha encontrada.</td></tr>`;
-
-    pag.innerHTML = `
-      <button ${this.currentPage<=1?'disabled':''} id="prevPagePrev">‹ Anterior</button>
-      <span>Página ${this.currentPage} de ${totalPages} (${this.filteredRows.length} linhas em cache, de até 50)</span>
-      <button ${this.currentPage>=totalPages?'disabled':''} id="prevPageNext">Próxima ›</button>
-    `;
-    const prevBtn = document.getElementById('prevPagePrev');
-    const nextBtn = document.getElementById('prevPageNext');
-    if(prevBtn) prevBtn.onclick = ()=>{ this.currentPage--; this.render(); };
-    if(nextBtn) nextBtn.onclick = ()=>{ this.currentPage++; this.render(); };
-  }
-}
-
-/* =========================================================================
-   ExportManager — exporta os resultados atuais da pesquisa para CSV/Excel.
-   ========================================================================= */
-class ExportManager {
-  toCsv(records){
-    const header = ['Cliente','Número','Data','Arquivo','Aba','SKUs'];
-    const lines = [header.join(';')];
-    for(const r of records){
-      const row = [r.clientName, r.clientNumber, r.fileDate, r.fileName, r.sheetName, (r.skuList||[]).join(',')]
-        .map(v => `"${String(v==null?'':v).replace(/"/g,'""')}"`);
-      lines.push(row.join(';'));
-    }
-    this._download(new Blob(['\uFEFF'+lines.join('\n')], {type:'text/csv;charset=utf-8;'}), 'resultados.csv');
-  }
-
-  toExcel(records){
-    const data = records.map(r=>({
-      Cliente: r.clientName,
-      Número: r.clientNumber,
-      Data: r.fileDate,
-      Arquivo: r.fileName,
-      Aba: r.sheetName,
-      SKUs: (r.skuList||[]).join(', ')
-    }));
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Resultados');
-    XLSX.writeFile(wb, 'resultados.xlsx');
-  }
-
-  _download(blob, fileName){
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = fileName;
-    document.body.appendChild(a); a.click(); a.remove();
-    URL.revokeObjectURL(url);
-  }
-}
-
-/* =========================================================================
-   UIManager — orquestra a interface: navegação entre views, dashboard,
-   pesquisa com debounce, paginação de resultados, duplicados, histórico,
-   configurações, modais e toasts.
-   ========================================================================= */
-class UIManager {
-  constructor(){
-    this.db = new DatabaseManager();
-    this.importer = new ExcelImporter(this.db);
-    this.searchEngine = new SearchEngine();
-    this.dupAnalyzer = new DuplicateAnalyzer();
-    this.previewModal = new PreviewModal();
-    this.exportManager = new ExportManager();
-    this.priceAnalyzer = new PriceAnalyzer();
-    this.salesComparison = new SalesComparisonEngine(this.priceAnalyzer);
-
-    this.allRecords = [];
-    this.currentResults = [];
-    this.resultsPage = 1;
-    this.resultsPageSize = 20;
-
-    this.bpcsResults = [];
-    this.bpcsPage = 1;
-    this.bpcsPageSize = 20;
-
-    this.quickPasteItems = [];
-    this.quickPasteResults = [];
-    this.reajusteItensResults = [];
-
-    this.HISTORY_KEY = 'mss_search_history';
-    this.SETTINGS_KEY = 'mss_settings';
-    this.settings = this.loadSettings();
-
-    this.dirHandle = null; // FileSystemDirectoryHandle persistido (quando suportado pelo navegador)
-    this.fsApiSupported = typeof window.showDirectoryPicker === 'function';
-  }
-
-  /* ---------- Configurações persistidas (localStorage) ---------- */
-  loadSettings(){
-    try{ return JSON.parse(localStorage.getItem(this.SETTINGS_KEY) || '{}'); }
-    catch{ return {}; }
-  }
-
-  saveSettings(){
-    localStorage.setItem(this.SETTINGS_KEY, JSON.stringify(this.settings));
-  }
-
-  async init(){
-    await this.db.open();
-    this.dirHandle = await this.db.getSetting('dirHandle').catch(()=>null);
-    this.bindNav();
-    this.bindFolderSelection();
-    this.bindSearch();
-    this.bindModals();
-    this.bindDuplicates();
-    this.bindHistory();
-    this.bindSettings();
-    this.bindPriceAnalysis();
-    this.bindBpcsCrossReference();
-    this.bindQuickPaste();
-    await this.reloadRecordsFromDb();
-    this.renderDashboard();
-    this.renderHistory();
-    this.renderResults();
-    this.tryAutoRefresh(); // atualização incremental silenciosa, se a permissão da pasta ainda for válida
-  }
-
-  /* ---------- Navegação ---------- */
-  bindNav(){
-    const sidebar = document.getElementById('sidebar');
-    const menuToggle = document.getElementById('menuToggle');
-    const closeBtn = document.getElementById('sidebarClose');
-    const pinBtn = document.getElementById('sidebarPin');
-    let sidebarPinned = false;
-
-    const setSidebarOpen = (isOpen)=>{
-      sidebar.classList.toggle('open', isOpen);
-      sidebar.classList.toggle('is-open', isOpen);
-      menuToggle.setAttribute('aria-expanded', String(isOpen));
-      closeBtn.setAttribute('aria-hidden', String(!isOpen));
-    };
-
-    const syncSidebarPinState = ()=>{
-      sidebar.classList.toggle('pinned', sidebarPinned);
-      sidebar.classList.toggle('is-open', sidebarPinned || sidebar.classList.contains('open'));
-      pinBtn.classList.toggle('active', sidebarPinned);
-      pinBtn.title = sidebarPinned ? 'Desafixar barra lateral' : 'Fixar barra lateral';
-      if(sidebarPinned){
-        setSidebarOpen(true);
-      }
-    };
-
-    document.querySelectorAll('.nav-item').forEach(item=>{
-      item.addEventListener('click', ()=>{
-        document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
-        item.classList.add('active');
-        const view = item.dataset.view;
-        document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-        document.getElementById('view-'+view).classList.add('active');
-        const titles = {dashboard:'Dashboard & Pesquisa', duplicates:'Clientes duplicados', priceanalysis:'Análise de Preço', history:'Histórico de pesquisas', settings:'Configurações'};
-        document.getElementById('viewTitle').textContent = titles[view] || view;
-        if(view === 'duplicates') this.renderDuplicates();
-        if(!sidebarPinned) setSidebarOpen(false);
-      });
-    });
-    menuToggle.addEventListener('click', ()=>{
-      if(sidebarPinned) return;
-      const shouldOpen = !sidebar.classList.contains('open');
-      setSidebarOpen(shouldOpen);
-    });
-    closeBtn.addEventListener('click', ()=>{
-      if(sidebarPinned) return;
-      setSidebarOpen(false);
-    });
-    pinBtn.addEventListener('click', ()=>{
-      sidebarPinned = !sidebarPinned;
-      syncSidebarPinState();
-    });
-    document.addEventListener('click', (e)=>{
-      if(window.innerWidth <= 900 && !sidebarPinned && sidebar.classList.contains('open') && !sidebar.contains(e.target) && !menuToggle.contains(e.target)){
-        setSidebarOpen(false);
-      }
-    });
-    syncSidebarPinState();
-  }
-
-  /* ---------- Seleção de pasta / indexação ---------- */
-  bindFolderSelection(){
-    const input = document.getElementById('folderInput');
-
-    const selectFolder = async ()=>{
-      if(this.fsApiSupported) await this.selectFolderFsApi();
-      else input.click();
-    };
-    document.getElementById('btnSelectFolder').addEventListener('click', selectFolder);
-    document.getElementById('btnSelectFolder2').addEventListener('click', selectFolder);
-
-    document.getElementById('btnRefreshFolder').addEventListener('click', async ()=>{
-      if(this.fsApiSupported && this.dirHandle) await this.scanAndImport();
-      else if(this.fsApiSupported && !this.dirHandle) await this.selectFolderFsApi();
-      else{
-        this.showToast('Seu navegador não permite reabrir a pasta automaticamente. Selecione-a novamente para atualizar.', 'error');
-        input.click();
-      }
-    });
-
-    input.addEventListener('change', async (e)=>{
-      const files = e.target.files;
-      if(!files || files.length === 0) return;
-      await this.runImport(files);
-      input.value = '';
-    });
-  }
-
-  /** Abre o seletor de pasta nativo (File System Access API) e memoriza o handle para reuso futuro. */
-  async selectFolderFsApi(){
-    try{
-      const handle = await window.showDirectoryPicker();
-      this.dirHandle = handle;
-      await this.db.putSetting('dirHandle', handle);
-      await this.scanAndImport();
-    }catch(err){
-      if(err.name !== 'AbortError') this.showToast('Não foi possível acessar a pasta: ' + err.message, 'error');
-    }
-  }
-
-  /** Confirma (ou solicita) permissão de leitura sobre um handle de diretório persistido. */
-  async verifyPermission(handle){
-    const opts = {mode:'read'};
-    if((await handle.queryPermission(opts)) === 'granted') return true;
-    if((await handle.requestPermission(opts)) === 'granted') return true;
-    return false;
-  }
-
-  /** Percorre recursivamente um diretório coletando os arquivos .xlsx encontrados. */
-  async collectEntries(dirHandle, prefix){
-    const out = [];
-    for await (const [name, handle] of dirHandle.entries()){
-      const path = prefix ? prefix + '/' + name : name;
-      if(handle.kind === 'file'){
-        if(/\.xlsx?$/i.test(name)) out.push({file: await handle.getFile(), path});
-      }else{
-        out.push(...await this.collectEntries(handle, path));
-      }
-    }
-    return out;
-  }
-
-  /** Reprocessa a pasta memorizada (usado pelo botão "Atualizar listas" e pela atualização automática). */
-  async scanAndImport(){
-    if(!this.dirHandle) return;
-    if(!(await this.verifyPermission(this.dirHandle))){
-      this.showToast('Permissão de acesso à pasta não concedida.', 'error');
-      return;
-    }
-    const entries = await this.collectEntries(this.dirHandle, '');
-    await this.runImport(entries);
-  }
-
-  /** Ao abrir o app, tenta atualizar o índice silenciosamente se a permissão da pasta ainda for válida. */
-  async tryAutoRefresh(){
-    if(!this.fsApiSupported || !this.dirHandle) return;
-    try{
-      const perm = await this.dirHandle.queryPermission({mode:'read'});
-      if(perm === 'granted') await this.scanAndImport();
-      else this.showToast('Pasta memorizada encontrada. Clique em "Atualizar listas" para reconectar.', 'info');
-    }catch(err){
-      console.warn('Não foi possível verificar a pasta memorizada', err);
-    }
-  }
-
-  async runImport(fileList){
-    const panel = document.getElementById('progressPanel');
-    const fill = document.getElementById('progressFill');
-    const text = document.getElementById('progressText');
-    panel.style.display = 'block';
-    fill.style.width = '0%';
-    text.textContent = 'Iniciando…';
-
-    try{
-      const result = await this.importer.processFileList(fileList, (p)=>{
-        const pct = Math.round((p.current / p.total) * 100);
-        fill.style.width = pct + '%';
-        text.textContent = `${p.current}/${p.total} — ${p.fileName}`;
-      });
-      await this.reloadRecordsFromDb();
-      this.renderDashboard();
-      this.showToast(
-        `Indexação concluída: ${result.added} listas novas/atualizadas, ${result.skipped} arquivos ignorados (sem alteração)${result.removed ? ', '+result.removed+' arquivo(s) removido(s) da pasta' : ''}${result.errors? ', '+result.errors+' com erro':''}.`,
-        result.errors ? 'error' : 'success'
-      );
-    }catch(err){
-      console.error(err);
-      this.showToast('Erro ao indexar arquivos: ' + err.message, 'error');
-    }finally{
-      setTimeout(()=>{ panel.style.display = 'none'; }, 1200);
-    }
-  }
-
-  async reloadRecordsFromDb(){
-    this.allRecords = await this.db.getAllRecords();
-    this.searchEngine.setRecords(this.allRecords);
-  }
-
-  /* ---------- Dashboard ---------- */
-  renderDashboard(){
-    const records = this.allRecords;
-    const files = new Set(records.map(r=>r.filePath));
-    const clients = new Set(records.map(r=>r.clientNumber));
-    const dup = this.dupAnalyzer.analyze(records);
-    const dates = records.map(r=>r.fileDate).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
-
-    document.getElementById('statFiles').textContent = files.size;
-    document.getElementById('statClients').textContent = clients.size;
-    document.getElementById('statLists').textContent = records.length;
-    document.getElementById('statDup').textContent = dup.length;
-    document.getElementById('statLastDate').textContent = dates.length ? dates[dates.length-1] : '–';
-    document.getElementById('dupBadge').textContent = dup.length;
-  }
-
-  /* ---------- Pesquisa ---------- */
-  bindSearch(){
-    const input = document.getElementById('searchInput');
-    const fieldSel = document.getElementById('searchField');
-
-    const runSearch = ()=>{
-      const query = input.value.trim();
-      const field = fieldSel.value;
-      this.currentResults = this.searchEngine.search(query, field);
-      this.resultsPage = 1;
-      this.renderResults();
-      if(query.length >= 2) this.saveHistory(query, field);
-    };
-
-    input.addEventListener('input', debounce(runSearch, 300));
-    fieldSel.addEventListener('change', runSearch);
-
-    document.getElementById('btnExportCsv').addEventListener('click', ()=>{
-      if(!this.currentResults.length) return this.showToast('Nenhum resultado para exportar.', 'error');
-      this.exportManager.toCsv(this.currentResults);
-    });
-    document.getElementById('btnExportXlsx').addEventListener('click', ()=>{
-      if(!this.currentResults.length) return this.showToast('Nenhum resultado para exportar.', 'error');
-      this.exportManager.toExcel(this.currentResults);
-    });
-
-    // exibe todos os registros por padrão ao entrar na tela
-    this.currentResults = [];
-  }
-
-  renderResults(){
-    const field = document.getElementById('searchField').value;
-    const isSku = field === 'sku';
-    const head = document.getElementById('resultsHead');
-    const body = document.getElementById('resultsBody');
-    const meta = document.getElementById('searchMeta');
-    const results = this.currentResults;
-
-    head.innerHTML = isSku
-      ? '<th>Cliente</th><th>Número</th><th>Data</th><th>Arquivo</th><th>SKU encontrado</th><th>Ações</th>'
-      : '<th>Cliente</th><th>Número</th><th>Data</th><th>Arquivo</th><th>Aba</th><th>Ações</th>';
-
-    meta.textContent = results.length
-      ? `${results.length} resultado(s) encontrado(s).`
-      : (document.getElementById('searchInput').value.trim() ? 'Nenhum resultado encontrado.' : 'Digite algo para pesquisar entre os registros indexados.');
-
-    const totalPages = Math.max(1, Math.ceil(results.length / this.resultsPageSize));
-    this.resultsPage = Math.min(this.resultsPage, totalPages);
-    const start = (this.resultsPage-1) * this.resultsPageSize;
-    const pageItems = results.slice(start, start + this.resultsPageSize);
-    const query = normalizeText(document.getElementById('searchInput').value);
-
-    body.innerHTML = pageItems.map((r, idx)=>{
-      const realIdx = this.allRecords.indexOf(r);
-      const skuMatch = isSku ? (r.skuList||[]).find(s=>normalizeText(s).includes(query)) || '' : '';
-      const lastCol = isSku ? `<td><span class="sku-tag">${escapeHtml(skuMatch)}</span></td>` : `<td>${escapeHtml(r.sheetName)}</td>`;
-      return `<tr>
-        <td>${escapeHtml(r.clientName)}</td>
-        <td>${escapeHtml(r.clientNumber)}</td>
-        <td>${escapeHtml(r.fileDate)}</td>
-        <td>${escapeHtml(r.fileName)}</td>
-        ${lastCol}
-        <td>
-          <button class="btn small" data-action="view" data-idx="${realIdx}">Visualizar</button>
-          <button class="btn small" data-action="open" data-idx="${realIdx}">Abrir Excel</button>
-        </td>
-      </tr>`;
-    }).join('') || `<tr><td colspan="6" class="muted">Sem dados.</td></tr>`;
-
-    body.querySelectorAll('button[data-action]').forEach(btn=>{
-      btn.addEventListener('click', ()=>{
-        const record = this.allRecords[Number(btn.dataset.idx)];
-        if(btn.dataset.action === 'view') this.previewModal.open(record);
-        else this.openExcelFile(record);
-      });
-    });
-
-    this.renderPagination('resultsPagination', this.resultsPage, totalPages, (p)=>{ this.resultsPage = p; this.renderResults(); });
-  }
-
-  renderPagination(containerId, page, totalPages, onChange){
-    const el = document.getElementById(containerId);
-    el.innerHTML = `
-      <button ${page<=1?'disabled':''} id="${containerId}Prev">‹ Anterior</button>
-      <span>Página ${page} de ${totalPages}</span>
-      <button ${page>=totalPages?'disabled':''} id="${containerId}Next">Próxima ›</button>
-    `;
-    const prev = document.getElementById(containerId+'Prev');
-    const next = document.getElementById(containerId+'Next');
-    if(prev) prev.onclick = ()=>onChange(page-1);
-    if(next) next.onclick = ()=>onChange(page+1);
-  }
-
-  /**
-   * Disponibiliza o arquivo original para abertura. Se uma pasta do OneDrive estiver
-   * configurada em Configurações, abre-a no navegador (Excel Online) e copia o nome do
-   * arquivo para a área de transferência; caso contrário, baixa o arquivo localmente —
-   * um navegador não pode lançar diretamente um aplicativo externo no computador do usuário.
-   */
-  async openExcelFile(record){
-    const oneDriveUrl = this.settings.oneDriveFolderUrl;
-    if(oneDriveUrl){
-      try{ await navigator.clipboard.writeText(record.fileName); }catch{ /* clipboard indisponível/sem permissão, segue mesmo assim */ }
-      window.open(oneDriveUrl, '_blank');
-      this.showToast(`Pasta do OneDrive aberta em nova guia. Nome do arquivo copiado: "${record.fileName}" — cole na busca do OneDrive e abra com Excel Online.`, 'success');
-      return;
-    }
-
-    const file = this.importer.sessionFileMap.get(record.filePath);
-    if(!file){
-      this.showToast('Arquivo não disponível nesta sessão. Selecione a pasta novamente para habilitar a abertura, ou abra o arquivo manualmente no Excel.', 'error');
-      return;
-    }
-    try{
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(()=>URL.revokeObjectURL(url), 30000);
-      this.showToast(`"${file.name}" baixado. Clique em "Abrir arquivo" na notificação de download do navegador para abri-lo direto no Excel.`, 'success');
-    }catch(err){
-      console.error(err);
-      this.showToast('Não foi possível abrir o arquivo: ' + err.message, 'error');
-    }
-  }
-
-  /* ---------- Duplicados ---------- */
-  bindDuplicates(){
-    document.getElementById('mergeBody');
-  }
-
-  renderDuplicates(){
-    const dup = this.dupAnalyzer.analyze(this.allRecords);
-    const body = document.getElementById('dupBody');
-    document.getElementById('dupEmpty').style.display = dup.length ? 'none' : 'block';
-
-    body.innerHTML = dup.map((d, i)=>`
-      <tr>
-        <td>${escapeHtml(d.clientName)}</td>
-        <td>${escapeHtml(d.clientNumber)}</td>
-        <td><span class="pill dup">${d.count}</span></td>
-        <td>${d.dates.map(dt=>escapeHtml(dt)).join(', ')}</td>
-        <td><button class="btn small" data-dup-idx="${i}">Comparar / Consolidar</button></td>
-      </tr>
-    `).join('');
-
-    body.querySelectorAll('button[data-dup-idx]').forEach(btn=>{
-      btn.addEventListener('click', ()=> this.openMergeModal(dup[Number(btn.dataset.dupIdx)]));
-    });
-  }
-
-  openMergeModal(group){
-    document.getElementById('mergeTitle').textContent = `${group.clientName} — Cliente ${group.clientNumber} (${group.count} listas)`;
-    const body = document.getElementById('mergeBody');
-    body.innerHTML = group.records
-      .slice()
-      .sort((a,b)=> a.fileDate < b.fileDate ? 1 : -1)
-      .map((r, idx)=>`
-        <tr>
-          <td>${escapeHtml(r.fileDate)}</td>
-          <td>${escapeHtml(r.fileName)}</td>
-          <td>${escapeHtml(r.sheetName)}</td>
-          <td>${(r.skuList||[]).length}</td>
-          <td>
-            <button class="btn small" data-merge-view="${idx}">Visualizar</button>
-            <button class="btn small" data-merge-open="${idx}">Abrir Excel</button>
-          </td>
-        </tr>
-      `).join('');
-
-    const sorted = group.records.slice().sort((a,b)=> a.fileDate < b.fileDate ? 1 : -1);
-    body.querySelectorAll('button[data-merge-view]').forEach(btn=>{
-      btn.addEventListener('click', ()=> this.previewModal.open(sorted[Number(btn.dataset.mergeView)]));
-    });
-    body.querySelectorAll('button[data-merge-open]').forEach(btn=>{
-      btn.addEventListener('click', ()=> this.openExcelFile(sorted[Number(btn.dataset.mergeOpen)]));
-    });
-
-    document.getElementById('mergeModal').classList.add('active');
-  }
-
-  /* ---------- Histórico de pesquisas (localStorage) ---------- */
-  saveHistory(query, field){
-    let hist = JSON.parse(localStorage.getItem(this.HISTORY_KEY) || '[]');
-    hist = hist.filter(h => !(h.query === query && h.field === field));
-    hist.unshift({query, field, ts: Date.now()});
-    hist = hist.slice(0, 20);
-    localStorage.setItem(this.HISTORY_KEY, JSON.stringify(hist));
-    this.renderHistory();
-  }
-
-  bindHistory(){
-    document.getElementById('btnClearHistory').addEventListener('click', ()=> this.clearHistory());
-    document.getElementById('btnClearHistory2').addEventListener('click', ()=> this.clearHistory());
-  }
-
-  clearHistory(){
-    localStorage.removeItem(this.HISTORY_KEY);
-    this.renderHistory();
-    this.showToast('Histórico de pesquisas limpo.', 'success');
-  }
-
-  renderHistory(){
-    const hist = JSON.parse(localStorage.getItem(this.HISTORY_KEY) || '[]');
-    const list = document.getElementById('historyList');
-    document.getElementById('historyEmpty').style.display = hist.length ? 'none' : 'block';
-    const fieldLabels = {all:'Todos', clientName:'Cliente', clientNumber:'Número', fileDate:'Data', fileName:'Arquivo', sku:'SKU'};
-
-    list.innerHTML = hist.map((h, i)=>`
-      <li data-hist-idx="${i}">
-        <span>🔎 <strong>${escapeHtml(h.query)}</strong></span>
-        <span class="h-meta">${fieldLabels[h.field]||h.field} · ${new Date(h.ts).toLocaleString('pt-BR')}</span>
-      </li>
-    `).join('');
-
-    list.querySelectorAll('li').forEach(li=>{
-      li.addEventListener('click', ()=>{
-        const h = hist[Number(li.dataset.histIdx)];
-        document.querySelector('.nav-item[data-view="search"]').click();
-        document.getElementById('searchInput').value = h.query;
-        document.getElementById('searchField').value = h.field;
-        this.currentResults = this.searchEngine.search(h.query, h.field);
-        this.resultsPage = 1;
-        this.renderResults();
-      });
-    });
-  }
-
-  /* ---------- Configurações ---------- */
-  bindSettings(){
-    document.getElementById('btnClearIndex').addEventListener('click', async ()=>{
-      if(!confirm('Isso apagará todo o índice local (arquivos e registros). Deseja continuar?')) return;
-      await this.db.clearAll();
-      this.importer.sessionFileMap.clear();
-      await this.reloadRecordsFromDb();
-      this.renderDashboard();
-      this.currentResults = [];
-      this.renderResults();
-      this.showToast('Índice local apagado.', 'success');
-    });
-
-    this.bindDefaultRateFields();
-
-    const urlInput = document.getElementById('oneDriveUrlInput');
-    urlInput.value = this.settings.oneDriveFolderUrl || '';
-
-    document.getElementById('btnSaveOneDriveUrl').addEventListener('click', ()=>{
-      this.settings.oneDriveFolderUrl = urlInput.value.trim();
-      this.saveSettings();
-      this.showToast(this.settings.oneDriveFolderUrl ? 'Pasta do OneDrive salva.' : 'Nenhuma URL informada.', 'success');
-    });
-
-    document.getElementById('btnClearOneDriveUrl').addEventListener('click', ()=>{
-      urlInput.value = '';
-      this.settings.oneDriveFolderUrl = '';
-      this.saveSettings();
-      this.showToast('URL do OneDrive removida.', 'success');
-    });
-  }
-
-  /* ---------- Análise de Preço ---------- */
-  bindPriceAnalysis(){
-    const fields = document.getElementById('rateFields');
-    const renderRates = ()=>{
-      fields.innerHTML = this.priceAnalyzer.rates.years.map((rate, index)=>`
-        <div class="field-row">
-          <label for="rateYear${index}">${escapeHtml(rate.label || String(rate.year))} (%)</label>
-          <input type="number" step="0.1" id="rateYear${index}" data-rate-index="${index}" value="${rate.rate}">
-        </div>`).join('');
-      fields.querySelectorAll('input').forEach(input => input.addEventListener('input', debounce(()=>{
-        this.priceAnalyzer.rates.years[Number(input.dataset.rateIndex)].rate = Number(input.value) || 0;
-        this.priceAnalyzer.saveRates();
-        if(this.reajusteItensResults.length) this.renderReajusteItensColados();
-      }, 150)));
-    };
-    renderRates();
-
-    document.getElementById('btnAddRateYear').addEventListener('click', ()=>{
-      const years = this.priceAnalyzer.rates.years;
-      const normalYears = years.filter(rate => !rate.label);
-      const nextYear = Math.max(...normalYears.map(rate => rate.year), new Date().getFullYear()) + 1;
-      years.push({year: nextYear, rate: 0});
-      this.priceAnalyzer.saveRates();
-      renderRates();
-    });
-    document.getElementById('btnRemoveRateYear').addEventListener('click', ()=>{
-      const years = this.priceAnalyzer.rates.years;
-      const normalYears = years.filter(rate => !rate.label);
-      if(normalYears.length <= 1){
-        this.showToast('Mantenha pelo menos um ano configurado.', 'error');
-        return;
-      }
-      years.splice(years.indexOf(normalYears[0]), 1);
-      this.priceAnalyzer.saveRates();
-      renderRates();
-      if(this.reajusteItensResults.length) this.renderReajusteItensColados();
-    });
-
-    document.getElementById('btnResetRates').addEventListener('click', ()=>{
-      this.priceAnalyzer.resetRates();
-      renderRates();
-      if(this.reajusteItensResults.length) this.renderReajusteItensColados();
-      this.showToast('Percentuais restaurados para o padrão configurado em Configurações.', 'success');
-    });
-
-    this.updateResetRatesButtonLabel();
-
-    document.getElementById('btnCalcReajusteItensColados').addEventListener('click', ()=>{
-      this.calcularReajusteItensColados();
-    });
-  }
-
-  /** Atualiza o texto do botão "Restaurar padrão" com os percentuais padrão atuais. */
-  updateResetRatesButtonLabel(){
-    const btn = document.getElementById('btnResetRates');
-    if(!btn) return;
-    const label = this.priceAnalyzer.defaultRates.years.map(rate => `${rate.rate}%`).join(' / ');
-    btn.textContent = `↺ Restaurar padrão (${label})`;
-  }
-
-  /** Painel em Configurações para editar os anos/percentuais padrão (usados por
-   *  "Restaurar padrão" e para reinserir automaticamente anos removidos por engano). */
-  bindDefaultRateFields(){
-    const fields = document.getElementById('defaultRateFields');
-    const renderDefaults = ()=>{
-      fields.innerHTML = this.priceAnalyzer.defaultRates.years.map((rate, index)=>`
-        <div class="field-row">
-          <label for="defaultRateYear${index}">Ano</label>
-          <input type="number" step="1" id="defaultRateYear${index}" data-default-year-index="${index}" value="${rate.year}">
-          <label for="defaultRateLabel${index}">Rótulo (opcional)</label>
-          <input type="text" id="defaultRateLabel${index}" data-default-label-index="${index}" value="${escapeHtml(rate.label || '')}" placeholder="Ex.: 2026 Extraordinário">
-          <label for="defaultRateValue${index}">Percentual (%)</label>
-          <input type="number" step="0.1" id="defaultRateValue${index}" data-default-rate-index="${index}" value="${rate.rate}">
-        </div>`).join('');
-
-      const persist = ()=>{
-        this.priceAnalyzer.saveDefaultRates();
-        this.updateResetRatesButtonLabel();
-      };
-      fields.querySelectorAll('input[data-default-year-index]').forEach(input => input.addEventListener('input', debounce(()=>{
-        this.priceAnalyzer.defaultRates.years[Number(input.dataset.defaultYearIndex)].year = Number(input.value) || new Date().getFullYear();
-        persist();
-      }, 150)));
-      fields.querySelectorAll('input[data-default-label-index]').forEach(input => input.addEventListener('input', debounce(()=>{
-        const rate = this.priceAnalyzer.defaultRates.years[Number(input.dataset.defaultLabelIndex)];
-        if(input.value.trim()) rate.label = input.value.trim(); else delete rate.label;
-        persist();
-      }, 150)));
-      fields.querySelectorAll('input[data-default-rate-index]').forEach(input => input.addEventListener('input', debounce(()=>{
-        this.priceAnalyzer.defaultRates.years[Number(input.dataset.defaultRateIndex)].rate = Number(input.value) || 0;
-        persist();
-      }, 150)));
-    };
-    renderDefaults();
-
-    document.getElementById('btnAddDefaultRateYear').addEventListener('click', ()=>{
-      const years = this.priceAnalyzer.defaultRates.years;
-      const normalYears = years.filter(rate => !rate.label);
-      const nextYear = Math.max(...normalYears.map(rate => rate.year), new Date().getFullYear()) + 1;
-      years.push({year: nextYear, rate: 0});
-      this.priceAnalyzer.saveDefaultRates();
-      this.updateResetRatesButtonLabel();
-      renderDefaults();
-    });
-    document.getElementById('btnRemoveDefaultRateYear').addEventListener('click', ()=>{
-      const years = this.priceAnalyzer.defaultRates.years;
-      if(years.length <= 1){
-        this.showToast('Mantenha pelo menos um ano padrão configurado.', 'error');
-        return;
-      }
-      years.pop();
-      this.priceAnalyzer.saveDefaultRates();
-      this.updateResetRatesButtonLabel();
-      renderDefaults();
-    });
-    document.getElementById('btnResetDefaultRatesFactory').addEventListener('click', ()=>{
-      this.priceAnalyzer.resetDefaultsToFactory();
-      this.updateResetRatesButtonLabel();
-      renderDefaults();
-      this.showToast('Percentuais padrão restaurados para os valores de fábrica (5.9% / 4.9% / 8.9%).', 'success');
-    });
-  }
-
-  /* ---------- Cruzamento BPCS (preços MSS × histórico de vendas) ---------- */
-  bindBpcsCrossReference(){
-    document.getElementById('btnCrossBpcsData').addEventListener('click', async ()=>{
-      const file = document.getElementById('bpcsWorkbookInput').files[0];
-      if(!file){
-        this.showToast('Selecione o arquivo Excel com as duas abas antes de cruzar os dados.', 'error');
-        return;
-      }
-      try{
-        await this.salesComparison.loadFromWorkbook(file);
-        this.bpcsResults = this.salesComparison.buildComparison();
-        this.bpcsPage = 1;
-        this.renderBpcsComparison();
-        const semMss = this.bpcsResults.filter(r => r.precoMss == null).length;
-        document.getElementById('bpcsCrossSummary').textContent =
-          `${this.bpcsResults.length} combinações produto+cliente cruzadas (${this.salesComparison.mssPrices.size} produtos no MSS). ${semMss} sem preço correspondente no MSS.`;
-        this.showToast('Cruzamento concluído.', 'success');
-      }catch(err){
-        console.error(err);
-        this.showToast('Erro ao cruzar os dados: ' + err.message, 'error');
-      }
-    });
-
-    document.getElementById('bpcsFilterCliente').addEventListener('input', debounce(()=>{
-      this.bpcsPage = 1;
-      this.renderBpcsComparison();
-    }, 250));
-    document.getElementById('bpcsFilterProduto').addEventListener('input', debounce(()=>{
-      this.bpcsPage = 1;
-      this.renderBpcsComparison();
-    }, 250));
-    document.getElementById('bpcsComparisonBody').addEventListener('click', (e)=>{
-      const removeButton = e.target.closest('.remove-bpcs-item');
-      if(!removeButton) return;
-      const index = Number(removeButton.dataset.index);
-      this.bpcsResults.splice(index, 1);
-      this.renderBpcsComparison();
-    });
-
-    document.getElementById('btnOpenBpcsComparison').addEventListener('click', ()=>{
-      document.getElementById('bpcsComparisonModal').classList.add('active');
-    });
-
-    document.getElementById('btnExportBpcsCsv').addEventListener('click', ()=>{
-      const rows = this.getFilteredBpcsResults();
-      if(!rows.length) return this.showToast('Nenhum dado para exportar.', 'error');
-      this.exportBpcsCsv(rows);
-    });
-    document.getElementById('btnExportBpcsXlsx').addEventListener('click', ()=>{
-      const rows = this.getFilteredBpcsResults();
-      if(!rows.length) return this.showToast('Nenhum dado para exportar.', 'error');
-      this.exportBpcsXlsx(rows);
-    });
-  }
-
-  getFilteredBpcsResults(){
-    const qCliente = normalizeText(document.getElementById('bpcsFilterCliente').value);
-    const qProduto = normalizeText(document.getElementById('bpcsFilterProduto').value);
-    return this.bpcsResults.filter(r =>
-      (!qCliente || normalizeText(r.cliente).includes(qCliente) || normalizeText(r.clienteId).includes(qCliente)) &&
-      (!qProduto || normalizeText(r.produto).includes(qProduto) || normalizeText(r.descricao).includes(qProduto))
-    );
-  }
-
-  renderBpcsComparison(){
-    const results = this.getFilteredBpcsResults();
-    const body = document.getElementById('bpcsComparisonBody');
-    const rates = this.priceAnalyzer.rates.years;
-    document.getElementById('bpcsComparisonHead').innerHTML = [
-      'Cliente','ID','Produto','Descrição','Qtd','Último valor vendido','Data',
-      'PFCT1','PFCT2','PFCT3','PFCT4','PFCT5',
-      ...rates.map(rate => rate.label || String(rate.year)), 'Variação vs MSS', 'Ação'
-    ].map(label => `<th>${escapeHtml(label)}</th>`).join('');
-    document.getElementById('bpcsComparisonEmpty').style.display = this.bpcsResults.length ? 'none' : 'block';
-
-    const totalPages = Math.max(1, Math.ceil(results.length / this.bpcsPageSize));
-    this.bpcsPage = Math.min(this.bpcsPage, totalPages);
-    const start = (this.bpcsPage - 1) * this.bpcsPageSize;
-    const pageItems = results.slice(start, start + this.bpcsPageSize);
-
-    body.innerHTML = pageItems.map(r=>{
-      const variacao = r.variacaoMss == null ? '<span class="muted">–</span>'
-        : `<span class="pill ${r.variacaoMss >= 0 ? 'ok' : 'dup'}">${r.variacaoMss.toFixed(1)}%</span>`;
-      return `<tr>
-        <td>${escapeHtml(r.cliente)}</td>
-        <td>${escapeHtml(r.clienteId)}</td>
-        <td>${escapeHtml(r.produto)}</td>
-        <td>${escapeHtml(r.descricao)}</td>
-        <td>${r.qtd}</td>
-        <td>${formatCurrency(r.ultimoValor)}</td>
-        <td>${formatBpcsDate(r.data)}</td>
-        ${[0, 1, 2, 3, 4].map(index => `<td>${formatMssRangeValue(r.mssRange[index])}</td>`).join('')}
-        ${rates.map((rate, index) => `<td>${formatCurrency(r.rateValues[index])}</td>`).join('')}
-        <td>${variacao}</td>
-        <td><button class="btn danger small remove-bpcs-item" type="button" data-index="${this.bpcsResults.indexOf(r)}" title="Remover linha">×</button></td>
-      </tr>`;
-    }).join('') || `<tr><td colspan="${14 + rates.length}" class="muted">Nenhum resultado encontrado.</td></tr>`;
-
-    this.renderPagination('bpcsComparisonPagination', this.bpcsPage, totalPages, (p)=>{ this.bpcsPage = p; this.renderBpcsComparison(); });
-  }
-
-  exportBpcsCsv(rows){
-    const rates = this.priceAnalyzer.rates.years;
-    const header = ['Cliente','ID','Produto','Descrição','Qtd','Último valor vendido','Data','PFCT1','PFCT2','PFCT3','PFCT4','PFCT5',...rates.map(rate => rate.label || String(rate.year)),'Variação vs MSS (%)'];
-    const lines = [header.join(';')];
-    for(const r of rows){
-      const row = [r.cliente, r.clienteId, r.produto, r.descricao, r.qtd, r.ultimoValor.toFixed(2), formatBpcsDate(r.data),
-        ...[0, 1, 2, 3, 4].map(index => r.mssRange[index] == null ? '' : r.mssRange[index]),
-        ...rates.map((rate, index) => (r.rateValues[index] || 0).toFixed(2)),
-        r.variacaoMss == null ? '' : r.variacaoMss.toFixed(1)]
-        .map(v => `"${String(v==null?'':v).replace(/"/g,'""')}"`);
-      lines.push(row.join(';'));
-    }
-    const blob = new Blob(['\uFEFF'+lines.join('\n')], {type:'text/csv;charset=utf-8;'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'comparativo_bpcs.csv';
-    document.body.appendChild(a); a.click(); a.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  exportBpcsXlsx(rows){
-    const rates = this.priceAnalyzer.rates.years;
-    const data = rows.map(r=>({
-      Cliente: r.cliente, ID: r.clienteId, Produto: r.produto, Descrição: r.descricao, Qtd: r.qtd,
-      'Último valor vendido': r.ultimoValor, Data: formatBpcsDate(r.data),
-      PFCT1: r.mssRange[0], PFCT2: r.mssRange[1], PFCT3: r.mssRange[2], PFCT4: r.mssRange[3], PFCT5: r.mssRange[4],
-      ...Object.fromEntries(rates.map((rate, index) => [rate.label || String(rate.year), r.rateValues[index]])),
-      'Variação vs MSS (%)': r.variacaoMss
-    }));
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Comparativo BPCS');
-    XLSX.writeFile(wb, 'comparativo_bpcs.xlsx');
-  }
-
-  /* ---------- Conferência rápida de itens colados do Excel ---------- */
-  bindQuickPaste(){
-    document.getElementById('btnQuickPasteCross').addEventListener('click', ()=>{
-      const items = this.parseQuickPasteItems(document.getElementById('quickPasteInput').value);
-      if(!items.length){
-        this.showToast('Cole ao menos uma linha válida (linha, item, quantidade, preço, data).', 'error');
-        return;
-      }
-      if(!this.salesComparison.salesRows.length && !this.salesComparison.mssPrices.size){
-        this.showToast('Nenhum dado do BPCS carregado ainda. Carregue o arquivo no painel "Cruzamento com BPCS" primeiro.', 'error');
-      }
-      this.quickPasteItems = items;
-      const input = document.getElementById('clientNumberInput');
-      input.value = '';
-      document.getElementById('clientNumberModal').classList.add('active');
-      setTimeout(()=> input.focus(), 50);
-    });
-
-    document.getElementById('btnConfirmClientNumber').addEventListener('click', ()=>{
-      const clientNumber = document.getElementById('clientNumberInput').value.trim();
-      if(!clientNumber){
-        this.showToast('Informe o número do cliente.', 'error');
-        return;
-      }
-      document.getElementById('clientNumberModal').classList.remove('active');
-      this.renderQuickPasteResults(clientNumber);
-    });
-
-    document.getElementById('clientNumberInput').addEventListener('keydown', (e)=>{
-      if(e.key === 'Enter') document.getElementById('btnConfirmClientNumber').click();
-    });
-
-    document.getElementById('quickPasteBody').addEventListener('click', (e)=>{
-      const removeButton = e.target.closest('.remove-quick-item');
-      if(removeButton){
-        const index = Number(removeButton.dataset.idx);
-        this.quickPasteItems.splice(index, 1);
-        this.quickPasteResults.splice(index, 1);
-        this.renderQuickPasteTable();
-        if(this.quickPasteResults.length) this.calcularReajusteItensColados();
-        else {
-          this.reajusteItensResults = [];
-          this.renderReajusteItensColados();
-          document.getElementById('quickPasteEmpty').style.display = 'block';
-        }
-        return;
-      }
-      const cell = e.target.closest('.venda-date-cell');
-      if(!cell) return;
-      e.stopPropagation();
-      this.openVendaPicker(Number(cell.dataset.idx), cell);
-    });
-
-    document.getElementById('btnApplyYearToAll').addEventListener('click', ()=>{
-      const ano = document.getElementById('quickPasteYearFilter').value.trim();
-      if(!ano){
-        this.showToast('Informe o ano antes de aplicar.', 'error');
-        return;
-      }
-      if(!this.quickPasteResults.length){
-        this.showToast('Cruze os itens colados antes de aplicar o filtro por ano.', 'error');
-        return;
-      }
-      let comVendaNoAno = 0;
-      this.quickPasteResults.forEach(row=>{
-        if(!row.vendasDisponiveis || !row.vendasDisponiveis.length) return;
-        const vendaDoAno = row.vendasDisponiveis.find(v => String(v.data).slice(0, 4) === ano);
-        const venda = vendaDoAno || row.vendasDisponiveis[0];
-        if(vendaDoAno) comVendaNoAno++;
-        row.ultimoPrecoVendido = venda.preco;
-        row.dataUltimaVenda = venda.data;
-        row.clienteUltimaVenda = venda.cliente || null;
-        row.clienteIdUltimaVenda = venda.clienteId || null;
-        row.variacaoUltimoVendido = (row.ultimoPrecoVendido > 0) ? ((row.precoPassado - row.ultimoPrecoVendido) / row.ultimoPrecoVendido) * 100 : null;
-      });
-      this.renderQuickPasteTable();
-      if(this.reajusteItensResults.length) this.calcularReajusteItensColados();
-      this.showToast(`${comVendaNoAno} de ${this.quickPasteResults.length} linhas com venda em ${ano}; as demais mantiveram a venda mais recente disponível.`, 'success');
-    });
-
-    document.getElementById('reajusteItensBody').addEventListener('click', (e)=>{
-      const explainBtn = e.target.closest('.explain-calc');
-      if(explainBtn){
-        e.stopPropagation();
-        this.showCalculationExplanation(Number(explainBtn.dataset.rowIndex));
-        return;
-      }
-      const confereStatus = e.target.closest('.confere-status');
-      if(confereStatus){
-        e.stopPropagation();
-        this.showCalculationExplanation(Number(confereStatus.dataset.rowIndex));
-        return;
-      }
-      const valueCell = e.target.closest('.reajuste-value-cell');
-      if(valueCell){
-        const row = this.reajusteItensResults[Number(valueCell.dataset.markIndex)];
-        if(row) row.marcado = !row.marcado;
-        this.renderReajusteItensColados();
-        return;
-      }
-      const status = e.target.closest('.range-status');
-      if(!status) return;
-      e.stopPropagation();
-      this.openMssRangePicker(Number(status.dataset.rangeIndex), status);
-    });
-  }
-
-  /** Converte o texto colado (linhas separadas por \n, colunas por TAB) em itens estruturados. */
-  parseQuickPasteItems(text){
-    const items = [];
-    const lines = String(text || '').split(/\r?\n/);
-    for(const line of lines){
-      if(!line.trim()) continue;
-      const cols = line.split('\t').map(c => c.trim());
-      if(cols.length < 2) continue;
-      const [linha, item, qtd, preco, data] = cols;
-      if(!/^\d+$/.test(linha) && isNaN(Number(linha))) continue; // provável linha de cabeçalho
-      if(!item) continue;
-      items.push({
-        linha: linha,
-        item: normalizeCode(item),
-        qtd: qtd !== undefined && qtd !== '' ? Number(qtd.replace(',', '.')) || 0 : 0.001,
-        precoPassado: preco !== undefined && preco !== '' ? Number(preco.replace(',', '.')) || 0 : 0,
-        data: data || ''
-      });
-    }
-    return items;
-  }
-
-  renderQuickPasteResults(clientNumber){
-    const body = document.getElementById('quickPasteBody');
-    const empty = document.getElementById('quickPasteEmpty');
-    const clientesNorm = String(clientNumber || '')
-      .split('+')
-      .map(c => normalizeCode(c.trim()))
-      .filter(Boolean);
-
-    const rows = this.quickPasteItems.map(it=>{
-      const vendas = this.salesComparison.salesRows
-        .filter(r => r.cod === it.item && clientesNorm.includes(r.clienteId))
-        .slice()
-        .sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
-      const ultimaVenda = vendas[0] || null;
-      const mss = this.salesComparison.mssPrices.get(it.item);
-      const precoMss = mss ? mss.pfct1 : null;
-      const ultimoPrecoVendido = ultimaVenda ? ultimaVenda.preco : null;
-
-      return {
-        ...it,
-        clienteId: clientNumber,
-        vendasDisponiveis: vendas,
-        ultimoPrecoVendido,
-        dataUltimaVenda: ultimaVenda ? ultimaVenda.data : null,
-        clienteUltimaVenda: ultimaVenda ? ultimaVenda.cliente : null,
-        clienteIdUltimaVenda: ultimaVenda ? ultimaVenda.clienteId : null,
-        precoMss,
-        mssRange: mss ? mss.rangeValues : [],
-        variacaoMss: (precoMss != null && precoMss > 0) ? ((it.precoPassado - precoMss) / precoMss) * 100 : null,
-        variacaoUltimoVendido: (ultimoPrecoVendido != null && ultimoPrecoVendido > 0) ? ((it.precoPassado - ultimoPrecoVendido) / ultimoPrecoVendido) * 100 : null
-      };
-    });
-
-    this.quickPasteResults = rows;
-    this.renderQuickPasteTable();
-    empty.style.display = rows.length ? 'none' : 'block';
-  }
-
-  /** Recalcula variações e redesenha a tabela sem refazer a busca — usado após trocar a venda escolhida. */
-  renderQuickPasteTable(){
-    const body = document.getElementById('quickPasteBody');
-    body.innerHTML = this.quickPasteResults.map((r, idx)=>{
-      const pill = (v)=> v == null ? '<span class="muted">–</span>' : `<span class="pill ${v >= 0 ? 'ok' : 'dup'}">${v.toFixed(1)}%</span>`;
-      const temVendas = r.vendasDisponiveis && r.vendasDisponiveis.length > 0;
-      return `<tr>
-        <td>${escapeHtml(r.linha)}</td>
-        <td>${escapeHtml(r.item)}</td>
-        <td>${r.qtd}</td>
-        <td>${formatCurrency(r.precoPassado)}</td>
-        <td>${escapeHtml(r.data)}</td>
-        <td>${r.ultimoPrecoVendido == null ? '<span class="muted">–</span>' : formatCurrency(r.ultimoPrecoVendido)}</td>
-        <td class="${temVendas ? 'venda-date-cell' : ''}" data-idx="${idx}" title="${temVendas ? 'Clique para escolher outra venda' : ''}">${r.dataUltimaVenda == null ? '<span class="muted">–</span>' : formatBpcsDate(r.dataUltimaVenda)}${temVendas ? ' 🔽' : ''}${r.clienteIdUltimaVenda ? `<br><small class="muted">${escapeHtml(r.clienteUltimaVenda || r.clienteIdUltimaVenda)} (${escapeHtml(r.clienteIdUltimaVenda)})</small>` : ''}</td>
-        ${[0, 1, 2, 3, 4].map(index => `<td>${formatMssRangeValue(r.mssRange[index])}</td>`).join('')}
-        <td>${pill(r.variacaoMss)}</td>
-        <td>${pill(r.variacaoUltimoVendido)}</td>
-        <td><button class="btn danger small remove-quick-item" type="button" data-idx="${idx}" title="Remover linha">×</button></td>
-      </tr>`;
-    }).join('');
-  }
-
-  /** Mostra popover com todas as vendas encontradas (item+cliente) para o usuário escolher qual usar como "última venda". */
-  openVendaPicker(idx, anchorEl){
-    this.closeVendaPicker();
-    const row = this.quickPasteResults[idx];
-    if(!row) return;
-    const picker = document.createElement('div');
-    picker.className = 'venda-picker';
-    picker.id = 'vendaPicker';
-    const itens = row.vendasDisponiveis.map(v => `
-      <li data-data="${escapeHtml(v.data)}" data-preco="${v.preco}" data-cliente="${escapeHtml(v.cliente || '')}" data-cliente-id="${escapeHtml(v.clienteId || '')}" class="${v.data === row.dataUltimaVenda ? 'active' : ''}">
-        <span>${escapeHtml(formatBpcsDate(v.data))}</span><span>${escapeHtml(formatCurrency(v.preco))}</span><span class="muted">${escapeHtml(v.cliente || '')} (${escapeHtml(v.clienteId || '')})</span>
-      </li>`).join('');
-    picker.innerHTML = `<div class="venda-picker-title">Escolher venda (${row.vendasDisponiveis.length})</div><ul>${itens || '<li class="empty">Nenhuma venda encontrada</li>'}</ul>`;
-    document.body.appendChild(picker);
-
-    const rect = anchorEl.getBoundingClientRect();
-    const pickerRect = picker.getBoundingClientRect();
-    let top = rect.bottom + 4;
-    if(top + pickerRect.height > window.innerHeight) top = Math.max(8, rect.top - pickerRect.height - 4);
-    picker.style.top = `${top}px`;
-    picker.style.left = `${Math.min(rect.left, window.innerWidth - pickerRect.width - 8)}px`;
-
-    const selecionarVenda = (venda)=>{
-      row.ultimoPrecoVendido = venda.preco;
-      row.dataUltimaVenda = venda.data;
-      row.clienteUltimaVenda = venda.cliente || null;
-      row.clienteIdUltimaVenda = venda.clienteId || null;
-      row.variacaoUltimoVendido = (row.ultimoPrecoVendido > 0) ? ((row.precoPassado - row.ultimoPrecoVendido) / row.ultimoPrecoVendido) * 100 : null;
-      this.renderQuickPasteTable();
-      this.closeVendaPicker();
-      if(this.reajusteItensResults.length) this.calcularReajusteItensColados();
-    };
-
-    picker.querySelectorAll('li[data-data]').forEach(li=>{
-      li.addEventListener('click', (e)=>{
-        e.stopPropagation();
-        selecionarVenda({ preco: Number(li.dataset.preco), data: li.dataset.data, cliente: li.dataset.cliente, clienteId: li.dataset.clienteId });
-      });
-    });
-
-    setTimeout(()=>{
-      document.addEventListener('click', this._closeVendaPickerOnOutsideClick = (e)=>{
-        if(!picker.contains(e.target)) this.closeVendaPicker();
-      }, { once: true });
-    }, 0);
-  }
-
-  closeVendaPicker(){
-    const picker = document.getElementById('vendaPicker');
-    if(picker) picker.remove();
-    if(this._closeVendaPickerOnOutsideClick){
-      document.removeEventListener('click', this._closeVendaPickerOnOutsideClick);
-      this._closeVendaPickerOnOutsideClick = null;
-    }
-  }
-
-  closeMssRangePicker(){
-    const picker = document.getElementById('mssRangePicker');
-    if(picker) picker.remove();
-    if(this._closeMssRangePicker){
-      document.removeEventListener('click', this._closeMssRangePicker);
-      this._closeMssRangePicker = null;
-    }
-    if(this._closeMssRangePickerOnEscape){
-      document.removeEventListener('keydown', this._closeMssRangePickerOnEscape);
-      this._closeMssRangePickerOnEscape = null;
-    }
-  }
-
-  openMssRangePicker(index, anchorEl){
-    this.closeMssRangePicker();
-    const row = this.reajusteItensResults[index];
-    if(!row) return;
-    const picker = document.createElement('div');
-    picker.className = 'venda-picker';
-    picker.id = 'mssRangePicker';
-    picker.innerHTML = `<div class="venda-picker-title">Range MSS</div><ul>${row.mssRange.map((value, rangeIndex) => `<li><span>PFCT${rangeIndex + 1}</span><span>${formatMssRangeValue(value)}</span></li>`).join('')}</ul>`;
-    document.body.appendChild(picker);
-    const rect = anchorEl.getBoundingClientRect();
-    const pickerRect = picker.getBoundingClientRect();
-    let left = Math.min(rect.left, window.innerWidth - pickerRect.width - 8);
-    left = Math.max(8, left);
-    let top = rect.bottom + 4;
-    if(top + pickerRect.height > window.innerHeight - 8) top = Math.max(8, rect.top - pickerRect.height - 4);
-    picker.style.top = `${top}px`;
-    picker.style.left = `${left}px`;
-    setTimeout(()=>{
-      document.addEventListener('click', this._closeMssRangePicker = (e)=>{
-        if(!picker.contains(e.target) && !anchorEl.contains(e.target)){
-          this.closeMssRangePicker();
-        }
-      });
-      document.addEventListener('keydown', this._closeMssRangePickerOnEscape = (e)=>{
-        if(e.key === 'Escape') this.closeMssRangePicker();
-      });
-    }, 0);
-  }
-
-  /** Decide quais percentuais (configurados em "Percentuais de reajuste") aplicar de
-   *  forma acumulada, de acordo com o ano da última venda encontrada no histórico. */
-  ratesInfoForYear(ano){
-    if(ano == null) return { rates: [], label: 'Sem venda anterior encontrada' };
-    const selected = this.priceAnalyzer.rates.years.filter(rate => rate.year > ano || (rate.year === ano && rate.label));
-    return { rates: selected.map(rate => rate.rate), label: selected.map(rate => rate.label || rate.year).join(' + ') || 'Nenhum percentual futuro' };
-  }
-
-  /** Para cada item colado em "Conferência rápida de itens", usa o último preço
-   *  vendido já cruzado (por cliente) e o ano dessa venda — o percentual acumulado
-   *  é aplicado depois, no render (assim reage a mudanças nos percentuais sem
-   *  precisar refazer a busca no histórico). */
-  calcularReajusteItensColados(){
-    if(!this.quickPasteItems.length){
-      this.showToast('Cole os itens em "Conferência rápida de itens" antes de calcular.', 'error');
-      return;
-    }
-    if(!this.quickPasteResults.length){
-      this.showToast('Clique em "Cruzar itens colados" primeiro para obter o último preço vendido.', 'error');
-      return;
-    }
-    this.reajusteItensResults = this.quickPasteResults
-      .map(r => ({
-        linha: r.linha,
-        item: r.item,
-        precoBase: r.ultimoPrecoVendido,
-        ano: r.dataUltimaVenda ? (Number(String(r.dataUltimaVenda).slice(0, 4)) || null) : null,
-        mssRange: r.mssRange,
-        precoInformado: r.precoPassado
-      }));
-    this.renderReajusteItensColados();
-  }
-
-  renderReajusteItensColados(){
-    const body = document.getElementById('reajusteItensBody');
-    const empty = document.getElementById('reajusteItensEmpty');
-    empty.style.display = this.reajusteItensResults.length ? 'none' : 'block';
-    body.innerHTML = this.reajusteItensResults.map(r=>{
-      const info = this.ratesInfoForYear(r.ano);
-      const fator = info.rates.reduce((acc, rate) => acc * (1 + rate / 100), 1);
-      const temPrecoBase = r.precoBase != null;
-      const valorReajustado = temPrecoBase ? r.precoBase * fator : null;
-      const range = r.mssRange.map(Number).filter(Number.isFinite);
-      const dentroDoRange = valorReajustado != null && range.length === 5 && valorReajustado >= Math.min(...range) && valorReajustado <= Math.max(...range);
-      const rangeLabel = valorReajustado == null ? 'Sem venda anterior' : (dentroDoRange ? 'Dentro do Range do MSS' : 'Fora do range do MSS');
-      const temPrecoInformado = r.precoInformado != null && r.precoInformado !== 0;
-      const bate = temPrecoInformado && valorReajustado != null && Math.abs(r.precoInformado - valorReajustado) <= 0.05;
-      const diferencaPct = (temPrecoInformado && valorReajustado != null && valorReajustado > 0) ? ((r.precoInformado - valorReajustado) / valorReajustado) * 100 : null;
-      const rowClass = [(!temPrecoInformado || valorReajustado == null) ? '' : (bate ? 'row-match' : 'row-mismatch'), r.marcado ? 'row-marked' : ''].filter(Boolean).join(' ');
-      const rowIndex = this.reajusteItensResults.indexOf(r);
-      return `<tr class="${rowClass}">
-        <td>${escapeHtml(r.linha)}</td>
-        <td>${escapeHtml(r.item)}</td>
-        <td>${temPrecoBase ? formatCurrency(r.precoBase) : '<span class="muted">–</span>'}</td>
-        <td>${r.ano == null ? '<span class="muted">–</span>' : r.ano}</td>
-        <td>${escapeHtml(info.label)}</td>
-        <td class="reajuste-value-cell" data-mark-index="${rowIndex}" title="Clique para marcar/desmarcar">${valorReajustado == null ? '<span class="muted">–</span>' : formatCurrency(valorReajustado)}</td>
-        <td>${temPrecoInformado ? formatCurrency(r.precoInformado) : '<span class="muted">–</span>'}</td>
-        <td>${diferencaPct == null ? '<span class="muted">–</span>' : `<span class="pill ${bate ? 'ok' : 'dup'}">${diferencaPct.toFixed(1)}%</span>`}</td>
-        <td>${(!temPrecoInformado || valorReajustado == null) ? '<span class="muted">–</span>' : `<span class="pill ${bate ? 'ok' : 'dup'} confere-status" data-row-index="${rowIndex}" title="Explicar cálculo">${bate ? 'Confere' : 'Não confere'}</span><button type="button" class="btn small explain-calc" data-row-index="${rowIndex}" title="Explicar cálculo">🔍 Explicar cálculo</button>`}</td>
-        <td><button type="button" class="pill ${dentroDoRange ? 'ok' : 'dup'} range-status" data-range-index="${rowIndex}">${rangeLabel}</button></td>
-      </tr>`;
-    }).join('');
-  }
-
-  showCalculationExplanation(index){
-    const row = this.reajusteItensResults[index];
-    if(!row) return;
-    const info = this.ratesInfoForYear(row.ano);
-    const fator = info.rates.reduce((acc, rate) => acc * (1 + rate / 100), 1);
-    const valorReajustado = row.precoBase * fator;
-    const temPrecoInformado = row.precoInformado != null && row.precoInformado !== 0;
-    const diferenca = temPrecoInformado ? row.precoInformado - valorReajustado : null;
-    const tolerancia = 0.05;
-    const textoRelacao = !temPrecoInformado
-      ? 'Sem preço informado para comparar.'
-      : diferenca > 0
-        ? `O preço informado pelo vendedor é maior que o valor reajustado em ${formatCurrency(Math.abs(diferenca))}.`
-        : diferenca < 0
-          ? `O preço informado pelo vendedor é menor que o valor reajustado em ${formatCurrency(Math.abs(diferenca))}.`
-          : 'O preço informado pelo vendedor é igual ao valor reajustado.';
-    const textoResultado = !temPrecoInformado
-      ? 'Sem preço informado para comparar.'
-      : Math.abs(diferenca) <= tolerancia
-        ? 'Confere dentro da tolerância de R$ 0,05.'
-        : 'Não confere; a diferença ultrapassa a tolerância.';
-
-    const conteudo = document.getElementById('calcExplanationContent');
-    const relacaoHtml = temPrecoInformado && Math.abs(diferenca) > 0
-      ? `<strong>Preço informado:</strong> ${formatCurrency(row.precoInformado)}<br><strong>Diferença:</strong> ${formatCurrency(Math.abs(diferenca))}<br><strong>Comparação:</strong> ${textoRelacao}<br>`
-      : temPrecoInformado
-        ? `<strong>Preço informado:</strong> ${formatCurrency(row.precoInformado)}<br>`
-        : '';
-    conteudo.innerHTML = `
-      <strong>Item:</strong> ${escapeHtml(row.item)}<br>
-      <strong>Preço base (último vendido):</strong> ${formatCurrency(row.precoBase)}<br>
-      <strong>Ano da última venda:</strong> ${row.ano == null ? '–' : row.ano}<br>
-      <strong>Percentuais aplicados:</strong> ${escapeHtml(info.label || 'Nenhum')}<br>
-      <strong>Fator acumulado:</strong> ${(fator).toFixed(6)}<br>
-      <strong>Cálculo:</strong> ${formatCurrency(row.precoBase)} × ${(fator).toFixed(6)} = ${formatCurrency(valorReajustado)}<br>
-      ${relacaoHtml}
-      <strong>Resultado:</strong> ${textoResultado}
-    `;
-    document.getElementById('calcExplanationModal').classList.add('active');
-  }
-
-  /* ---------- Modais genéricos ---------- */
-  bindModals(){
-    document.querySelectorAll('[data-close]').forEach(btn=>{
-      btn.addEventListener('click', ()=>{
-        document.getElementById(btn.dataset.close).classList.remove('active');
-      });
-    });
-    document.querySelectorAll('.modal-overlay').forEach(overlay=>{
-      overlay.addEventListener('click', (e)=>{
-        if(e.target === overlay) overlay.classList.remove('active');
-      });
-    });
-    document.getElementById('previewFilter').addEventListener('input', debounce((e)=>{
-      this.previewModal.applyFilter(e.target.value);
-    }, 200));
-  }
-
-  /* ---------- Toasts ---------- */
-  showToast(message, type){
-    const host = document.getElementById('toastHost');
-    const el = document.createElement('div');
-    el.className = 'toast' + (type ? ' ' + type : '');
-    el.textContent = message;
-    host.appendChild(el);
-    setTimeout(()=>{ el.remove(); }, 5000);
-  }
-}
-
-/* ---------- Bootstrap ---------- */
-document.addEventListener('DOMContentLoaded', ()=>{
-  if(!window.indexedDB){
-    alert('Seu navegador não suporta IndexedDB. O aplicativo não pode funcionar corretamente.');
-    return;
-  }
-  const app = new UIManager();
-  app.init().catch(err=>{
-    console.error(err);
-    alert('Erro ao iniciar o aplicativo: ' + err.message);
   });
-});
+}
+
+/* ---------------- KPI calculations ---------------- */
+
+function countBy(leads, selector) {
+  const counts = new Map();
+  leads.forEach(l => {
+    const key = selector(l) || "Não informado";
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  return Array.from(counts.entries()).map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count);
+}
+
+// exclude lets each dropdown's own filter be skipped so its counts reflect the other active filters.
+function leadMatchesFilters(lead, filters, dataSource, exclude) {
+  if (exclude !== "owner" && filters.owner && lead.ownerName !== filters.owner) return false;
+  if (exclude !== "status" && filters.status && lead.statuscodeLabel !== filters.status) return false;
+  if (dataSource === "csv") {
+    if (exclude !== "city" && filters.city && lead.address1_city !== filters.city) return false;
+    if (exclude !== "country" && filters.country && lead.address1_country !== filters.country) return false;
+    if (exclude !== "startDate" && filters.startDate && lead.createdon < filters.startDate) return false;
+    if (exclude !== "endDate" && filters.endDate && lead.createdon > filters.endDate) return false;
+  }
+  const search = filters.search.trim().toLowerCase();
+  if (search) {
+    const haystack = [lead.fullname, lead.companyname, lead.emailaddress1].filter(Boolean).join(" ").toLowerCase();
+    if (!haystack.includes(search)) return false;
+  }
+  return true;
+}
+
+function calculateKpis(leads) {
+  const now = new Date();
+  const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const previousMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+  const newThisMonth = leads.filter(l => new Date(l.createdon) >= currentMonthStart).length;
+  const currentCount = newThisMonth;
+  const previousCount = leads.filter(l => new Date(l.createdon) >= previousMonthStart && new Date(l.createdon) < currentMonthStart).length;
+  const growth = previousCount === 0 ? (currentCount > 0 ? 100 : 0) : Number((((currentCount - previousCount) / previousCount) * 100).toFixed(1));
+
+  const byDayMap = new Map();
+  leads.forEach(l => {
+    const day = l.createdon.slice(0, 10);
+    byDayMap.set(day, (byDayMap.get(day) || 0) + 1);
+  });
+  const byDay = Array.from(byDayMap.entries()).map(([date, count]) => ({ date, count })).sort((a, b) => a.date < b.date ? -1 : 1);
+
+  const heatmap = new Map();
+  leads.forEach(l => {
+    const d = new Date(l.createdon);
+    const month = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    const day = d.getDate();
+    const key = month + "|" + day;
+    heatmap.set(key, (heatmap.get(key) || 0) + 1);
+  });
+
+  return {
+    total: leads.length,
+    newThisMonth,
+    growth,
+    byStatus: countBy(leads, l => l.statuscodeLabel),
+    byOwner: countBy(leads, l => l.ownerName),
+    byCity: countBy(leads, l => l.address1_city),
+    byCountry: countBy(leads, l => l.address1_country),
+    byDay,
+    heatmap
+  };
+}
+
+/* ---------------- Export ---------------- */
+
+const EXPORT_COLUMNS = [
+  { key: "fullname", header: "Nome" },
+  { key: "companyname", header: "Empresa" },
+  { key: "emailaddress1", header: "E-mail" },
+  { key: "createdon", header: "Criado em" },
+  { key: "statuscodeLabel", header: "Status" },
+  { key: "address1_city", header: "Cidade" },
+  { key: "address1_country", header: "País" },
+  { key: "ownerName", header: "Proprietário" }
+];
+
+function toRows(leads) {
+  return leads.map(lead =>
+    EXPORT_COLUMNS.reduce((row, col) => { row[col.header] = String(lead[col.key] ?? ""); return row; }, {})
+  );
+}
+
+function exportExcel(leads) {
+  const ws = XLSX.utils.json_to_sheet(toRows(leads));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Leads");
+  XLSX.writeFile(wb, "leads.xlsx");
+}
+
+function exportCsv(leads) {
+  const ws = XLSX.utils.json_to_sheet(toRows(leads));
+  const csv = XLSX.utils.sheet_to_csv(ws);
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "leads.csv";
+  link.click();
+}
+
+/* ---------------- Formatters ---------------- */
+
+function formatDate(iso, opts) {
+  if (!iso) return "-";
+  try { return new Date(iso).toLocaleString("pt-BR", opts); } catch (e) { return iso; }
+}
+function formatNumber(n) { return new Intl.NumberFormat("pt-BR").format(n); }
+function formatPercent(n) { return (n > 0 ? "+" : "") + n.toFixed(1) + "%"; }
+
+/* ---------------- UI Components ---------------- */
+
+const NAV_ITEMS = [
+  { id: "dashboard", label: "🏠 Dashboard" },
+  { id: "leads", label: "👥 Leads" },
+  { id: "insights", label: "📈 Insights" },
+  { id: "settings", label: "⚙️ Configurações" }
+];
+
+function Sidebar({ view, onSelect }) {
+  return (
+    <div className="sidebar">
+      <div className="brand"><span style={{fontSize: "1.3rem"}}>📊</span><h2>Leads BI</h2></div>
+      {NAV_ITEMS.map(item => (
+        <div
+          key={item.id}
+          className={"nav-item" + (view === item.id ? " active" : "")}
+          style={{cursor: "pointer"}}
+          onClick={() => onSelect(item.id)}
+        >
+          {item.label}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ConfigBanner({ apiUrl, setApiUrl, token, setToken, onCsvSelect, csvFileName, dataSource }) {
+  return (
+    <div className="config-banner">
+      <strong style={{fontSize: "0.85rem"}}>Fonte de dados:</strong>
+      {dataSource === "xrm" && (
+        <span className="muted" style={{fontSize: "0.8rem"}}>🟢 Conectado ao Dynamics 365 (Xrm.WebApi)</span>
+      )}
+      <label className="btn ghost small" style={{cursor: "pointer"}}>
+        📄 Carregar CSV
+        <input type="file" accept=".csv" style={{display: "none"}} onChange={e => onCsvSelect(e.target.files[0])} />
+      </label>
+      {dataSource === "csv" && csvFileName && <span className="muted" style={{fontSize: "0.8rem"}}>Arquivo: {csvFileName}</span>}
+      {dataSource !== "xrm" && (
+        <React.Fragment>
+          <span className="muted" style={{fontSize: "0.8rem"}}>ou conecte ao Dynamics 365:</span>
+          <input placeholder="URL do ambiente (https://sua-org.crm.dynamics.com)" value={apiUrl} onChange={e => setApiUrl(e.target.value)} />
+          <input placeholder="Token Bearer (OAuth)" value={token} onChange={e => setToken(e.target.value)} type="password" />
+        </React.Fragment>
+      )}
+    </div>
+  );
+}
+
+function FilterBar({ filters, onChange, onReset, options }) {
+  const set = (k) => (e) => onChange(k, e.target.value);
+  return (
+    <div className="filters">
+      <div className="field"><label>Data inicial</label><input type="date" onChange={e => onChange("startDate", e.target.value ? e.target.value + "T00:00:00Z" : "")} /></div>
+      <div className="field"><label>Data final</label><input type="date" onChange={e => onChange("endDate", e.target.value ? e.target.value + "T23:59:59Z" : "")} /></div>
+      <div className="field"><label>Cidade</label>
+        <select value={filters.city} onChange={set("city")}>
+          <option value="">Todas</option>
+          {options.cities.map(o => <option key={o.key} value={o.key}>{o.key} ({o.count})</option>)}
+        </select>
+      </div>
+      <div className="field"><label>País</label>
+        <select value={filters.country} onChange={set("country")}>
+          <option value="">Todos</option>
+          {options.countries.map(o => <option key={o.key} value={o.key}>{o.key} ({o.count})</option>)}
+        </select>
+      </div>
+      <div className="field"><label>Proprietário</label>
+        <select value={filters.owner} onChange={set("owner")}>
+          <option value="">Todos</option>
+          {options.owners.map(o => <option key={o.key} value={o.key}>{o.key} ({o.count})</option>)}
+        </select>
+      </div>
+      <div className="field"><label>Status</label>
+        <select value={filters.status} onChange={set("status")}>
+          <option value="">Todos</option>
+          {options.statuses.map(o => <option key={o.key} value={o.key}>{o.key} ({o.count})</option>)}
+        </select>
+      </div>
+      <div className="field"><label>Busca</label><input placeholder="Nome, empresa, e-mail..." value={filters.search} onChange={set("search")} /></div>
+      <div style={{display: "flex", alignItems: "flex-end"}}><button className="btn ghost small" onClick={onReset}>Limpar</button></div>
+    </div>
+  );
+}
+
+function KpiCard({ label, value, icon, color, trend }) {
+  return (
+    <div className="kpi-card">
+      <div>
+        <div className="label">{label}</div>
+        <div className="value">{value}</div>
+        {trend && <div className="muted" style={{fontSize: "0.75rem", color}}>{trend}</div>}
+      </div>
+      <div className="kpi-badge" style={{background: color + "22", color}}>{icon}</div>
+    </div>
+  );
+}
+
+function KpiRow({ kpis }) {
+  const topStatus = kpis.byStatus[0];
+  const topOwner = kpis.byOwner[0];
+  const topCity = kpis.byCity[0];
+  const topCountry = kpis.byCountry[0];
+  return (
+    <div className="kpi-grid">
+      <KpiCard label="Total de Leads" value={formatNumber(kpis.total)} icon="👥" color="#3b82f6" />
+      <KpiCard label="Novos no Mês" value={formatNumber(kpis.newThisMonth)} icon="🆕" color="#10b981" />
+      <KpiCard label="Crescimento Mensal" value={formatPercent(kpis.growth)} icon="📈" color={kpis.growth >= 0 ? "#10b981" : "#ef4444"} trend={kpis.growth >= 0 ? "Em alta" : "Em queda"} />
+      <KpiCard label="Status mais comum" value={topStatus ? topStatus.key : "-"} icon="🏷️" color="#f59e0b" />
+      <KpiCard label="Proprietário destaque" value={topOwner ? topOwner.key : "-"} icon="🙋" color="#8b5cf6" />
+      <KpiCard label="Top Cidade" value={topCity ? topCity.key : "-"} icon="🏙️" color="#06b6d4" />
+      <KpiCard label="Top País" value={topCountry ? topCountry.key : "-"} icon="🌎" color="#ec4899" />
+    </div>
+  );
+}
+
+const PIE_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
+
+function ChartsGrid({ kpis }) {
+  const months = Array.from(new Set(Array.from(kpis.heatmap.keys()).map(k => k.split("|")[0]))).sort();
+  const maxHeat = Math.max(1, ...Array.from(kpis.heatmap.values()));
+
+  return (
+    <div className="charts-grid">
+      <div className="card">
+        <h3>Leads criados por dia</h3>
+        <ResponsiveContainer width="100%" height={260}>
+          <LineChart data={kpis.byDay}>
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
+            <XAxis dataKey="date" fontSize={11} tickFormatter={d => d.slice(5)} />
+            <YAxis fontSize={11} allowDecimals={false} />
+            <Tooltip />
+            <Line type="monotone" dataKey="count" stroke="#3b82f6" strokeWidth={2} dot={false} name="Leads" />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="card">
+        <h3>Leads por Proprietário</h3>
+        <ResponsiveContainer width="100%" height={260}>
+          <BarChart data={kpis.byOwner.slice(0, 8)}>
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
+            <XAxis dataKey="key" fontSize={10} angle={-15} textAnchor="end" height={50} interval={0} />
+            <YAxis fontSize={11} allowDecimals={false} />
+            <Tooltip />
+            <Bar dataKey="count" fill="#3b82f6" radius={[6,6,0,0]} name="Leads" />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="card">
+        <h3>Leads por Status</h3>
+        <ResponsiveContainer width="100%" height={260}>
+          <PieChart>
+            <Pie data={kpis.byStatus} dataKey="count" nameKey="key" cx="50%" cy="50%" outerRadius={85} label={(e) => e.key + ": " + e.count}>
+              {kpis.byStatus.map((entry, i) => <Cell key={entry.key} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+            </Pie>
+            <Tooltip /><Legend />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="card">
+        <h3>Top Cidades</h3>
+        <ResponsiveContainer width="100%" height={260}>
+          <BarChart data={[...kpis.byCity].slice(0, 10).reverse()} layout="vertical" margin={{left: 20}}>
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
+            <XAxis type="number" fontSize={11} allowDecimals={false} />
+            <YAxis type="category" dataKey="key" width={100} fontSize={11} />
+            <Tooltip />
+            <Bar dataKey="count" fill="#f59e0b" radius={[0,6,6,0]} name="Leads" />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="card" style={{gridColumn: "1 / -1", overflowX: "auto"}}>
+        <h3>Evolução Mensal (Heatmap)</h3>
+        {months.map(month => (
+          <div className="heat-row" key={month}>
+            <span className="muted" style={{fontSize: "0.75rem"}}>{month}</span>
+            {Array.from({length: 31}, (_, i) => {
+              const day = i + 1;
+              const count = kpis.heatmap.get(month + "|" + day) || 0;
+              const alpha = count === 0 ? 0 : 0.15 + Math.min(1, count / maxHeat) * 0.85;
+              return <div key={day} className="heat-cell" title={month + "-" + String(day).padStart(2,"0") + ": " + count}
+                style={{background: count === 0 ? "transparent" : "rgba(59,130,246," + alpha + ")"}} />;
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const TABLE_COLUMNS = [
+  { key: "fullname", label: "Nome" },
+  { key: "companyname", label: "Empresa" },
+  { key: "emailaddress1", label: "E-mail" },
+  { key: "createdon", label: "Criado em", render: l => formatDate(l.createdon) },
+  { key: "statuscodeLabel", label: "Status" },
+  { key: "address1_city", label: "Cidade" },
+  { key: "address1_country", label: "País" },
+  { key: "ownerName", label: "Proprietário" }
+];
+
+function LeadsTable({ leads }) {
+  const [orderBy, setOrderBy] = useState("createdon");
+  const [order, setOrder] = useState("desc");
+  const [colFilters, setColFilters] = useState({});
+  const [page, setPage] = useState(0);
+  const rowsPerPage = 10;
+
+  const filtered = useMemo(() => leads.filter(lead =>
+    TABLE_COLUMNS.every(col => {
+      const val = colFilters[col.key];
+      if (!val) return true;
+      return String(lead[col.key] ?? "").toLowerCase().includes(val.toLowerCase());
+    })
+  ), [leads, colFilters]);
+
+  const sorted = useMemo(() => {
+    const arr = [...filtered].sort((a, b) => String(a[orderBy] ?? "").localeCompare(String(b[orderBy] ?? "")));
+    return order === "asc" ? arr : arr.reverse();
+  }, [filtered, orderBy, order]);
+
+  const paged = sorted.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+  const pageCount = Math.max(1, Math.ceil(sorted.length / rowsPerPage));
+
+  const toggleSort = (key) => {
+    if (orderBy === key) setOrder(order === "asc" ? "desc" : "asc");
+    else { setOrderBy(key); setOrder("asc"); }
+  };
+
+  return (
+    <div className="table-card">
+      <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", flexWrap: "wrap", gap: "8px"}}>
+        <h3 style={{margin: 0}}>Leads Detalhados ({sorted.length})</h3>
+        <div style={{display: "flex", gap: "8px"}}>
+          <button className="btn small" onClick={() => exportExcel(sorted)}>⬇ Excel</button>
+          <button className="btn ghost small" onClick={() => exportCsv(sorted)}>⬇ CSV</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            {TABLE_COLUMNS.map(col => (
+              <th key={col.key} onClick={() => toggleSort(col.key)}>
+                {col.label} {orderBy === col.key ? (order === "asc" ? "▲" : "▼") : ""}
+                <div onClick={e => e.stopPropagation()}>
+                  <input placeholder="Filtrar..." onChange={e => { setPage(0); setColFilters(prev => ({...prev, [col.key]: e.target.value})); }} />
+                </div>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {paged.map(lead => (
+            <tr key={lead.leadid}>
+              {TABLE_COLUMNS.map(col => <td key={col.key}>{col.render ? col.render(lead) : (lead[col.key] || "-")}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="pagination">
+        <span className="muted">Página {page + 1} de {pageCount}</span>
+        <button className="btn ghost small" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Anterior</button>
+        <button className="btn ghost small" disabled={page >= pageCount - 1} onClick={() => setPage(p => p + 1)}>Próxima</button>
+      </div>
+    </div>
+  );
+}
+
+function Skeleton() {
+  return (
+    <div className="card">
+      <div className="skeleton" style={{height: "20px", width: "30%", marginBottom: "14px"}}></div>
+      {Array.from({length: 6}, (_, i) => <div key={i} className="skeleton" style={{height: "34px", marginBottom: "8px"}}></div>)}
+    </div>
+  );
+}
+
+/* ---------------- App ---------------- */
+
+function App() {
+  const [theme, setTheme] = useState(() => localStorage.getItem("leads-dashboard:theme") || "dark");
+  const [apiUrl, setApiUrl] = useLocalStorage("leads-dashboard:apiUrl", "");
+  const [token, setToken] = useLocalStorage("leads-dashboard:token", "");
+  const [filters, setFilters] = useState({ startDate: "", endDate: "", city: "", country: "", owner: "", status: "", search: "" });
+  const [leads, setLeads] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  const [dataSource, setDataSource] = useState(() => XRM_AVAILABLE ? "xrm" : "dynamics");
+  const [csvFileName, setCsvFileName] = useState(null);
+  const [view, setView] = useState("dashboard");
+
+  useEffect(() => {
+    document.body.className = theme === "light" ? "light" : "";
+    localStorage.setItem("leads-dashboard:theme", theme);
+  }, [theme]);
+
+  const loadLeads = useCallback(async () => {
+    if (dataSource === "csv") return;
+    if (dataSource === "dynamics" && (!apiUrl || !token)) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const data = dataSource === "xrm"
+        ? await fetchLeadsXrm(filters, reloadToken === 0)
+        : await fetchLeads(apiUrl, token, filters, reloadToken === 0);
+      setLeads(data);
+    } catch (e) {
+      setError(e.message || "Erro ao buscar leads do Dynamics 365");
+    } finally {
+      setLoading(false);
+    }
+  }, [dataSource, apiUrl, token, filters.startDate, filters.endDate, filters.city, filters.country, reloadToken]);
+
+  useEffect(() => { loadLeads(); }, [loadLeads]);
+
+  const handleCsvSelect = useCallback(async (file) => {
+    if (!file) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await parseLeadsCsv(file);
+      setLeads(data);
+      setDataSource("csv");
+      setCsvFileName(file.name);
+    } catch (e) {
+      setError(e.message || "Erro ao ler o arquivo CSV");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const filteredLeads = useMemo(() => leads.filter(lead => leadMatchesFilters(lead, filters, dataSource, null)),
+    [leads, dataSource, filters.owner, filters.status, filters.city, filters.country, filters.startDate, filters.endDate, filters.search]);
+
+  const kpis = useMemo(() => calculateKpis(filteredLeads), [filteredLeads]);
+  // Each dropdown's counts reflect the OTHER active filters, so picking an owner updates status/city/country counts.
+  const options = useMemo(() => ({
+    cities: countBy(leads.filter(l => leadMatchesFilters(l, filters, dataSource, "city")), l => l.address1_city),
+    countries: countBy(leads.filter(l => leadMatchesFilters(l, filters, dataSource, "country")), l => l.address1_country),
+    owners: countBy(leads.filter(l => leadMatchesFilters(l, filters, dataSource, "owner")), l => l.ownerName),
+    statuses: countBy(leads.filter(l => leadMatchesFilters(l, filters, dataSource, "status")), l => l.statuscodeLabel)
+  }), [leads, dataSource, filters.owner, filters.status, filters.city, filters.country, filters.startDate, filters.endDate, filters.search]);
+
+  const updateFilter = (key, value) => setFilters(prev => ({ ...prev, [key]: value }));
+  const resetFilters = () => setFilters({ startDate: "", endDate: "", city: "", country: "", owner: "", status: "", search: "" });
+
+  const viewTitles = { dashboard: "Análise de Leads", leads: "Leads", insights: "Insights", settings: "Configurações" };
+
+  return (
+    <div className="app-shell">
+      <Sidebar view={view} onSelect={setView} />
+      <div className="main">
+        <div className="topbar">
+          <h1>{viewTitles[view]}</h1>
+          <div style={{display: "flex", gap: "8px"}}>
+            <button className="icon-btn" title="Atualizar" onClick={() => setReloadToken(t => t + 1)}>🔄</button>
+            <button className="icon-btn" title="Alternar tema" onClick={() => setTheme(t => t === "light" ? "dark" : "light")}>{theme === "light" ? "🌙" : "☀️"}</button>
+          </div>
+        </div>
+
+        {view === "settings" && (
+          <ConfigBanner
+            apiUrl={apiUrl}
+            setApiUrl={setApiUrl}
+            token={token}
+            setToken={setToken}
+            onCsvSelect={handleCsvSelect}
+            csvFileName={csvFileName}
+            dataSource={dataSource}
+          />
+        )}
+
+        {dataSource === "dynamics" && (!apiUrl || !token) && (
+          <div className="error-box">
+            Informe a URL do ambiente Dynamics 365 e o token Bearer, ou carregue um arquivo CSV, em
+            {" "}<a href="#" onClick={e => { e.preventDefault(); setView("settings"); }}>Configurações</a> para exibir os leads.
+          </div>
+        )}
+        {error && <div className="error-box">{error}</div>}
+
+        {(view === "dashboard" || view === "leads" || view === "insights") && (
+          <FilterBar filters={filters} onChange={updateFilter} onReset={resetFilters} options={options} />
+        )}
+
+        {loading ? (
+          <React.Fragment>
+            <div className="kpi-grid">{Array.from({length: 4}, (_, i) => <div key={i} className="skeleton" style={{height: "80px"}}></div>)}</div>
+            <Skeleton />
+          </React.Fragment>
+        ) : (
+          <React.Fragment>
+            {(view === "dashboard" || view === "insights") && <KpiRow kpis={kpis} />}
+            {(view === "dashboard" || view === "insights") && <ChartsGrid kpis={kpis} />}
+            {(view === "dashboard" || view === "leads") && <LeadsTable leads={filteredLeads} />}
+          </React.Fragment>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+<script>
+  var __src = document.getElementById("app-source").textContent;
+  var __out = Babel.transform(__src, { presets: [["react", { runtime: "classic" }]] }).code;
+  var __el = document.createElement("script");
+  __el.textContent = __out;
+  document.body.appendChild(__el);
 </script>
 </body>
 </html>
