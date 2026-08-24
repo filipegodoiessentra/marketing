@@ -506,8 +506,6 @@ function formatPercent(n) { return (n > 0 ? "+" : "") + n.toFixed(1) + "%"; }
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "🏠 Dashboard" },
-  { id: "leads", label: "👥 Leads" },
-  { id: "insights", label: "📈 Insights" },
   { id: "settings", label: "⚙️ Configurações" }
 ];
 
@@ -949,7 +947,7 @@ function App() {
   const updateFilter = (key, value) => setFilters(prev => ({ ...prev, [key]: value }));
   const resetFilters = () => setFilters({ startDate: "", endDate: "", city: "", country: "", owner: "", status: "", stage: "", search: "" });
 
-  const viewTitles = { dashboard: "Análise de Leads", leads: "Leads", insights: "Insights", settings: "Configurações" };
+  const viewTitles = { dashboard: "Análise de Leads", settings: "Configurações" };
 
   return (
     <div className="app-shell">
@@ -983,7 +981,7 @@ function App() {
         )}
         {error && <div className="error-box">{error}</div>}
 
-        {(view === "dashboard" || view === "leads" || view === "insights") && (
+        {(view === "dashboard") && (
           <FilterBar filters={filters} onChange={updateFilter} onReset={resetFilters} options={options} />
         )}
 
@@ -994,9 +992,9 @@ function App() {
           </React.Fragment>
         ) : (
           <React.Fragment>
-            {(view === "dashboard" || view === "insights") && <KpiRow kpis={kpis} />}
-            {(view === "dashboard" || view === "insights") && <ChartsGrid kpis={kpis} />}
-            {(view === "dashboard" || view === "leads") && <LeadsTable leads={filteredLeads} />}
+            {view === "dashboard" && <KpiRow kpis={kpis} />}
+            {view === "dashboard" && <ChartsGrid kpis={kpis} />}
+            {view === "dashboard" && <LeadsTable leads={filteredLeads} />}
           </React.Fragment>
         )}
       </div>
