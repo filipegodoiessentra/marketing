@@ -197,6 +197,53 @@ async function fetchLeads(apiUrl, token, filters, useCache) {
 
 const XRM_AVAILABLE = typeof Xrm !== "undefined" && Xrm.WebApi && typeof Xrm.WebApi.retrieveMultipleRecords === "function";
 
+/* ---------------- Bookmarklet: exporta leads de dentro do Dynamics 365 (CE) para CSV ---------------- */
+/* Fonte original: https://raw.githubusercontent.com/filipegodoiessentra/dynamics-snippets/refs/heads/main/download-de-leads */
+const LEAD_EXPORT_BOOKMARKLET_SRC = `(function () {
+  var CAMPAIGN_ID = "f98d08d3-191e-f111-8341-000d3ab84eef";
+  var FILE_NAME = "Campanha_472_Leads.csv";
+  if (typeof Xrm === "undefined" || !Xrm.WebApi) {
+    alert("Abra este favorito dentro do Dynamics 365 (com a tela de Leads carregada), não em outra aba/site.");
+    return;
+  }
+  Xrm.WebApi.retrieveMultipleRecords(
+    "lead",
+    "?$filter=_campaignid_value eq " + CAMPAIGN_ID
+  ).then(function (result) {
+    var rows = result.entities;
+    var headers = [
+      "fullname",
+      "companyname",
+      "emailaddress1",
+      "address1_city",
+      "address1_country",
+      "_ownerid_value@OData.Community.Display.V1.FormattedValue",
+      "_campaignid_value@OData.Community.Display.V1.FormattedValue",
+      "statuscode@OData.Community.Display.V1.FormattedValue",
+      "prioritycode@OData.Community.Display.V1.FormattedValue",
+      "createdon",
+      "modifiedon"
+    ];
+    var csv = [
+      ["Nome","Empresa","Email","Cidade","Pais","Owner","Campanha","Status","Prioridade","Criado Em","Modificado Em"].join(";")
+    ].concat(rows.map(function (row) {
+      return headers.map(function (h) {
+        var valor = (row[h] || "").toString().replace(/\\r?\\n/g, " ").replace(/"/g, '""');
+        return '"' + valor + '"';
+      }).join(";");
+    })).join("\\n");
+    var blob = new Blob(["\\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = FILE_NAME;
+    a.click();
+    alert("Exportados " + rows.length + " leads. Volte ao Leads Dashboard e clique em \\"Carregar CSV\\" nesta tela de Configurações.");
+  }).catch(function (err) {
+    alert("Erro ao exportar leads: " + (err && err.message ? err.message : err));
+  });
+})();`;
+const LEAD_EXPORT_BOOKMARKLET_HREF = "javascript:" + encodeURIComponent(LEAD_EXPORT_BOOKMARKLET_SRC);
+
 async function fetchAllPagesXrm(options) {
   const results = [];
   let query = options;
@@ -433,23 +480,73 @@ function Sidebar({ view, onSelect }) {
 
 function ConfigBanner({ apiUrl, setApiUrl, token, setToken, onCsvSelect, csvFileName, dataSource }) {
   return (
-    <div className="config-banner">
-      <strong style={{fontSize: "0.85rem"}}>Fonte de dados:</strong>
-      {dataSource === "xrm" && (
-        <span className="muted" style={{fontSize: "0.8rem"}}>🟢 Conectado ao Dynamics 365 (Xrm.WebApi)</span>
-      )}
-      <label className="btn ghost small" style={{cursor: "pointer"}}>
-        📄 Carregar CSV
-        <input type="file" accept=".csv" style={{display: "none"}} onChange={e => onCsvSelect(e.target.files[0])} />
-      </label>
-      {dataSource === "csv" && csvFileName && <span className="muted" style={{fontSize: "0.8rem"}}>Arquivo: {csvFileName}</span>}
-      {dataSource !== "xrm" && (
-        <React.Fragment>
-          <span className="muted" style={{fontSize: "0.8rem"}}>ou conecte ao Dynamics 365:</span>
-          <input placeholder="URL do ambiente (https://sua-org.crm.dynamics.com)" value={apiUrl} onChange={e => setApiUrl(e.target.value)} />
-          <input placeholder="Token Bearer (OAuth)" value={token} onChange={e => setToken(e.target.value)} type="password" />
-        </React.Fragment>
-      )}
+    <React.Fragment>
+      <div className="config-banner">
+        <strong style={{fontSize: "0.85rem"}}>Fonte de dados:</strong>
+        {dataSource === "xrm" && (
+          <span className="muted" style={{fontSize: "0.8rem"}}>🟢 Conectado ao Dynamics 365 (Xrm.WebApi)</span>
+        )}
+        <label className="btn ghost small" style={{cursor: "pointer"}}>
+          📄 Carregar CSV
+          <input type="file" accept=".csv" style={{display: "none"}} onChange={e => onCsvSelect(e.target.files[0])} />
+        </label>
+        {dataSource === "csv" && csvFileName && <span className="muted" style={{fontSize: "0.8rem"}}>Arquivo: {csvFileName}</span>}
+        {dataSource !== "xrm" && (
+          <React.Fragment>
+            <span className="muted" style={{fontSize: "0.8rem"}}>ou conecte ao Dynamics 365:</span>
+            <input placeholder="URL do ambiente (https://sua-org.crm.dynamics.com)" value={apiUrl} onChange={e => setApiUrl(e.target.value)} />
+            <input placeholder="Token Bearer (OAuth)" value={token} onChange={e => setToken(e.target.value)} type="password" />
+          </React.Fragment>
+        )}
+      </div>
+      <LeadImportHelper />
+    </React.Fragment>
+  );
+}
+
+function LeadImportHelper() {
+  const [copied, setCopied] = useState(false);
+
+  const copyBookmarklet = async () => {
+    try {
+      await navigator.clipboard.writeText(LEAD_EXPORT_BOOKMARKLET_HREF);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch (e) {
+      alert("Não foi possível copiar automaticamente. Selecione e copie o link manualmente.");
+    }
+  };
+
+  return (
+    <div className="config-banner" style={{flexDirection: "column", alignItems: "flex-start", gap: "10px"}}>
+      <strong style={{fontSize: "0.85rem"}}>📥 Exportar leads direto do Dynamics 365 (CE)</strong>
+      <span className="muted" style={{fontSize: "0.8rem"}}>
+        Por segurança, os navegadores não permitem que um site abra a caixa de "Adicionar favorito" (Ctrl+D) sozinho —
+        você precisa arrastar o botão abaixo para a barra de favoritos (ou copiar o link e criar o favorito manualmente) uma única vez.
+      </span>
+      <div style={{display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center"}}>
+        <a
+          href={LEAD_EXPORT_BOOKMARKLET_HREF}
+          className="btn small"
+          onClick={e => { e.preventDefault(); alert("Arraste este botão para a barra de favoritos do navegador — não clique nele aqui."); }}
+          title="Arraste para a barra de favoritos do navegador"
+        >
+          🔖 Baixar Leads do CE
+        </a>
+        <button className="btn ghost small" onClick={copyBookmarklet}>{copied ? "✅ Link copiado!" : "📋 Copiar link do favorito"}</button>
+      </div>
+      <ol style={{fontSize: "0.82rem", color: "var(--muted)", margin: 0, paddingLeft: "18px", lineHeight: 1.6}}>
+        <li>Se a barra de favoritos estiver oculta, pressione <code>Ctrl+Shift+B</code> (Chrome/Edge) para exibi-la.</li>
+        <li>Arraste o botão <strong>🔖 Baixar Leads do CE</strong> acima para essa barra. (Se preferir, clique em <strong>Copiar link</strong>, depois clique com o botão direito na barra de favoritos → <em>Adicionar página</em> → cole o link copiado no campo URL e salve.)</li>
+        <li>Abra o Dynamics 365 e acesse a exibição de <strong>Leads</strong> da campanha desejada.</li>
+        <li>Clique no favorito <strong>🔖 Baixar Leads do CE</strong> salvo na barra — um arquivo CSV será baixado automaticamente.</li>
+        <li>Volte a esta tela e clique em <strong>📄 Carregar CSV</strong> acima para importar o arquivo baixado.</li>
+      </ol>
+      <span className="muted" style={{fontSize: "0.75rem"}}>
+        Observação: o filtro de campanha está fixo no script (id f98d08d3-...). Para outra campanha, edite o
+        {" "}<code>CAMPAIGN_ID</code> na fonte do script antes de recriar o favorito:
+        {" "}<a href="https://raw.githubusercontent.com/filipegodoiessentra/dynamics-snippets/refs/heads/main/download-de-leads" target="_blank" rel="noopener noreferrer">ver script original</a>.
+      </span>
     </div>
   );
 }
