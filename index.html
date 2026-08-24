@@ -49,7 +49,7 @@
   .topbar h1 { margin: 0; font-size: 1.4rem; }
   .icon-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 10px; width: 38px; height: 38px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
   .icon-btn:hover { border-color: var(--primary); }
-  .filters { display: grid; grid-template-columns: repeat(7, minmax(120px, 1fr)); gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+  .filters { display: grid; grid-template-columns: repeat(8, minmax(120px, 1fr)); gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
   .field label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
   .field input, .field select { width: 100%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 8px 10px; border-radius: 8px; outline: none; }
   .btn { border: none; border-radius: 10px; background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff; padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
@@ -149,6 +149,7 @@ function mapLead(raw) {
     modifiedon: raw.modifiedon,
     statuscodeLabel: raw["statuscode@OData.Community.Display.V1.FormattedValue"] || "Não informado",
     statecodeLabel: raw["statecode@OData.Community.Display.V1.FormattedValue"] || "Não informado",
+    stageLabel: raw.stageLabel || "Não informado",
     address1_city: raw.address1_city || "Não informado",
     address1_country: raw.address1_country || "Não informado",
     ownerName: raw["_ownerid_value@OData.Community.Display.V1.FormattedValue"] || "Não atribuído"
@@ -313,6 +314,7 @@ function mapCsvRow(row) {
     modifiedon: parseCsvDate(row.modifiedon || row.ModifiedOn || row["Modificado Em"]) || createdon,
     statuscodeLabel: row.statuscode || row.StatusReason || row.Status || "Não informado",
     statecodeLabel: row.Priority || row.Prioridade || "Não informado",
+    stageLabel: row.Stage || row.Etapa || "Não informado",
     address1_city: row.address1_city || row.City || row.Cidade || "Não informado",
     address1_country: row.address1_country || row.Country || row.Pais || "Não informado",
     ownerName: row.Owner || "Não atribuído"
@@ -353,6 +355,7 @@ function countBy(leads, selector) {
 function leadMatchesFilters(lead, filters, dataSource, exclude) {
   if (exclude !== "owner" && filters.owner && lead.ownerName !== filters.owner) return false;
   if (exclude !== "status" && filters.status && lead.statuscodeLabel !== filters.status) return false;
+  if (exclude !== "stage" && filters.stage && lead.stageLabel !== filters.stage) return false;
   if (dataSource === "csv") {
     if (exclude !== "city" && filters.city && lead.address1_city !== filters.city) return false;
     if (exclude !== "country" && filters.country && lead.address1_country !== filters.country) return false;
@@ -415,6 +418,7 @@ function calculateKpis(leads) {
     byOwner: countBy(leads, l => l.ownerName),
     byCity: countBy(leads, l => l.address1_city),
     byCountry: countBy(leads, l => l.address1_country),
+    byStage: countBy(leads, l => l.stageLabel),
     byDay,
     byMonth,
     byYear,
@@ -430,6 +434,7 @@ const EXPORT_COLUMNS = [
   { key: "emailaddress1", header: "E-mail" },
   { key: "createdon", header: "Criado em" },
   { key: "statuscodeLabel", header: "Status" },
+  { key: "stageLabel", header: "Stage" },
   { key: "address1_city", header: "Cidade" },
   { key: "address1_country", header: "País" },
   { key: "ownerName", header: "Proprietário" }
@@ -597,6 +602,12 @@ function FilterBar({ filters, onChange, onReset, options }) {
           {options.statuses.map(o => <option key={o.key} value={o.key}>{o.key} ({o.count})</option>)}
         </select>
       </div>
+      <div className="field"><label>Stage</label>
+        <select value={filters.stage} onChange={set("stage")}>
+          <option value="">Todos</option>
+          {options.stages.map(o => <option key={o.key} value={o.key}>{o.key} ({o.count})</option>)}
+        </select>
+      </div>
       <div className="field"><label>Busca</label><input placeholder="Nome, empresa, e-mail..." value={filters.search} onChange={set("search")} /></div>
       <div style={{display: "flex", alignItems: "flex-end"}}><button className="btn ghost small" onClick={onReset}>Limpar</button></div>
     </div>
@@ -650,6 +661,12 @@ function ChartsGrid({ kpis }) {
         { key: "Outros", count: kpis.byStatus.slice(STATUS_TOP_LIMIT).reduce((sum, s) => sum + s.count, 0) }
       ]
     : kpis.byStatus;
+  const stageData = kpis.byStage.length > STATUS_TOP_LIMIT
+    ? [
+        ...kpis.byStage.slice(0, STATUS_TOP_LIMIT),
+        { key: "Outros", count: kpis.byStage.slice(STATUS_TOP_LIMIT).reduce((sum, s) => sum + s.count, 0) }
+      ]
+    : kpis.byStage;
 
   return (
     <div className="charts-grid">
@@ -700,6 +717,19 @@ function ChartsGrid({ kpis }) {
       </div>
 
       <div className="card">
+        <h3>Leads por Stage</h3>
+        <ResponsiveContainer width="100%" height={260}>
+          <PieChart>
+            <Pie data={stageData} dataKey="count" nameKey="key" cx="50%" cy="50%" outerRadius={85} innerRadius={40}>
+              {stageData.map((entry, i) => <Cell key={entry.key} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+            </Pie>
+            <Tooltip formatter={(value, name) => [value, name]} />
+            <Legend layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{fontSize: "0.72rem", maxWidth: "45%"}} formatter={(value) => value.length > 20 ? value.slice(0, 20) + "…" : value} />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="card">
         <h3>Top Cidades</h3>
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={[...kpis.byCity].slice(0, 10).reverse()} layout="vertical" margin={{left: 20}}>
@@ -737,6 +767,7 @@ const TABLE_COLUMNS = [
   { key: "emailaddress1", label: "E-mail" },
   { key: "createdon", label: "Criado em", render: l => formatDate(l.createdon) },
   { key: "statuscodeLabel", label: "Status" },
+  { key: "stageLabel", label: "Stage" },
   { key: "address1_city", label: "Cidade" },
   { key: "address1_country", label: "País" },
   { key: "ownerName", label: "Proprietário" }
@@ -824,7 +855,7 @@ function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem("leads-dashboard:theme") || "dark");
   const [apiUrl, setApiUrl] = useLocalStorage("leads-dashboard:apiUrl", "");
   const [token, setToken] = useLocalStorage("leads-dashboard:token", "");
-  const [filters, setFilters] = useState({ startDate: "", endDate: "", city: "", country: "", owner: "", status: "", search: "" });
+  const [filters, setFilters] = useState({ startDate: "", endDate: "", city: "", country: "", owner: "", status: "", stage: "", search: "" });
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -874,7 +905,7 @@ function App() {
   }, []);
 
   const filteredLeads = useMemo(() => leads.filter(lead => leadMatchesFilters(lead, filters, dataSource, null)),
-    [leads, dataSource, filters.owner, filters.status, filters.city, filters.country, filters.startDate, filters.endDate, filters.search]);
+    [leads, dataSource, filters.owner, filters.status, filters.stage, filters.city, filters.country, filters.startDate, filters.endDate, filters.search]);
 
   const kpis = useMemo(() => calculateKpis(filteredLeads), [filteredLeads]);
   // Each dropdown's counts reflect the OTHER active filters, so picking an owner updates status/city/country counts.
@@ -882,11 +913,12 @@ function App() {
     cities: countBy(leads.filter(l => leadMatchesFilters(l, filters, dataSource, "city")), l => l.address1_city),
     countries: countBy(leads.filter(l => leadMatchesFilters(l, filters, dataSource, "country")), l => l.address1_country),
     owners: countBy(leads.filter(l => leadMatchesFilters(l, filters, dataSource, "owner")), l => l.ownerName),
-    statuses: countBy(leads.filter(l => leadMatchesFilters(l, filters, dataSource, "status")), l => l.statuscodeLabel)
-  }), [leads, dataSource, filters.owner, filters.status, filters.city, filters.country, filters.startDate, filters.endDate, filters.search]);
+    statuses: countBy(leads.filter(l => leadMatchesFilters(l, filters, dataSource, "status")), l => l.statuscodeLabel),
+    stages: countBy(leads.filter(l => leadMatchesFilters(l, filters, dataSource, "stage")), l => l.stageLabel)
+  }), [leads, dataSource, filters.owner, filters.status, filters.stage, filters.city, filters.country, filters.startDate, filters.endDate, filters.search]);
 
   const updateFilter = (key, value) => setFilters(prev => ({ ...prev, [key]: value }));
-  const resetFilters = () => setFilters({ startDate: "", endDate: "", city: "", country: "", owner: "", status: "", search: "" });
+  const resetFilters = () => setFilters({ startDate: "", endDate: "", city: "", country: "", owner: "", status: "", stage: "", search: "" });
 
   const viewTitles = { dashboard: "Análise de Leads", leads: "Leads", insights: "Insights", settings: "Configurações" };
 
