@@ -208,14 +208,17 @@ const LEAD_EXPORT_BOOKMARKLET_SRC = `(async function () {
   }
   var originalTitle = document.title;
   try {
-    var leadsResp = await Xrm.WebApi.retrieveMultipleRecords(
-      "lead",
-      "?$filter=_campaignid_value eq " + CAMPAIGN_ID
-    );
+    var allLeads = [];
+    var query = "?$filter=_campaignid_value eq " + CAMPAIGN_ID;
+    while (query) {
+      var page = await Xrm.WebApi.retrieveMultipleRecords("lead", query);
+      allLeads = allLeads.concat(page.entities);
+      query = page.nextLink ? "?" + page.nextLink.split("?")[1] : null;
+    }
     var linhas = [];
-    for (var i = 0; i < leadsResp.entities.length; i++) {
-      var lead = leadsResp.entities[i];
-      document.title = "Exportando " + (i + 1) + "/" + leadsResp.entities.length + "...";
+    for (var i = 0; i < allLeads.length; i++) {
+      var lead = allLeads[i];
+      document.title = "Exportando " + (i + 1) + "/" + allLeads.length + "...";
       var stage = "";
       try {
         var bpf = await Xrm.WebApi.retrieveMultipleRecords(
