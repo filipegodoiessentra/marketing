@@ -643,6 +643,14 @@ function ChartsGrid({ kpis }) {
   const dayData = dayGranularity === "year" ? kpis.byYear : dayGranularity === "month" ? kpis.byMonth : kpis.byDay;
   const dayTickFormatter = dayGranularity === "year" ? (d => d) : dayGranularity === "month" ? (d => d) : (d => d.slice(5));
 
+  const STATUS_TOP_LIMIT = 6;
+  const statusData = kpis.byStatus.length > STATUS_TOP_LIMIT
+    ? [
+        ...kpis.byStatus.slice(0, STATUS_TOP_LIMIT),
+        { key: "Outros", count: kpis.byStatus.slice(STATUS_TOP_LIMIT).reduce((sum, s) => sum + s.count, 0) }
+      ]
+    : kpis.byStatus;
+
   return (
     <div className="charts-grid">
       <div className="card">
@@ -682,11 +690,11 @@ function ChartsGrid({ kpis }) {
         <h3>Leads por Status</h3>
         <ResponsiveContainer width="100%" height={260}>
           <PieChart>
-            <Pie data={kpis.byStatus} dataKey="count" nameKey="key" cx="50%" cy="45%" outerRadius={80} labelLine={false} label={(e) => `${((e.percent || 0) * 100).toFixed(0)}%`}>
-              {kpis.byStatus.map((entry, i) => <Cell key={entry.key} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+            <Pie data={statusData} dataKey="count" nameKey="key" cx="50%" cy="50%" outerRadius={85} innerRadius={40}>
+              {statusData.map((entry, i) => <Cell key={entry.key} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
             </Pie>
             <Tooltip formatter={(value, name) => [value, name]} />
-            <Legend wrapperStyle={{fontSize: "0.72rem"}} formatter={(value) => value.length > 18 ? value.slice(0, 18) + "…" : value} />
+            <Legend layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{fontSize: "0.72rem", maxWidth: "45%"}} formatter={(value) => value.length > 20 ? value.slice(0, 20) + "…" : value} />
           </PieChart>
         </ResponsiveContainer>
       </div>
