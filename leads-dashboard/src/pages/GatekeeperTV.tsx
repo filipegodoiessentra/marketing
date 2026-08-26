@@ -84,7 +84,7 @@ export default function GatekeeperTV() {
       <Stack spacing={1.5} sx={{ height: '100%' }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1} sx={{ flexShrink: 0 }}>
           <Typography variant="h5" fontWeight={800}>
-            Gatekeeper — Painel de Vendas
+            Painel de Leads
           </Typography>
           <Stack direction="row" alignItems="center" gap={1.5}>
             <Typography variant="subtitle1" sx={{ opacity: 0.7 }}>
