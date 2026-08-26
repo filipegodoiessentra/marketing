@@ -35,6 +35,7 @@ export function isConverted(lead: GatekeeperLead): boolean {
 
 /** Aproxima horas úteis entre duas datas descontando sábados e domingos inteiros. */
 function businessHoursBetween(start: Date, end: Date): number {
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return NaN;
   if (end <= start) return 0;
   let hours = differenceInHours(end, start);
   const cursor = new Date(start);
@@ -68,7 +69,9 @@ function computeSla(leads: GatekeeperLead[], now: Date): SlaSummary {
   });
 
   const contactedLeads = leads.filter((l) => !isNewLead(l));
-  const responseHours = contactedLeads.map((l) => businessHoursBetween(l.createdOn, l.modifiedOn));
+  const responseHours = contactedLeads
+    .map((l) => businessHoursBetween(l.createdOn, l.modifiedOn))
+    .filter((h) => !Number.isNaN(h));
   const avgHoursToFirstContact = responseHours.length
     ? responseHours.reduce((a, b) => a + b, 0) / responseHours.length
     : null;
@@ -134,7 +137,8 @@ function computeScoreboard(leads: GatekeeperLead[]): ScoreboardEntry[] {
       const converted = ownerLeads.filter(isConverted).length;
       const responseHours = ownerLeads
         .filter((l) => !isNewLead(l))
-        .map((l) => businessHoursBetween(l.createdOn, l.modifiedOn));
+        .map((l) => businessHoursBetween(l.createdOn, l.modifiedOn))
+        .filter((h) => !Number.isNaN(h));
       const avgResponseHours = responseHours.length
         ? responseHours.reduce((a, b) => a + b, 0) / responseHours.length
         : null;
