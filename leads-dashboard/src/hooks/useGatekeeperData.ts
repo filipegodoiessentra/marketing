@@ -4,11 +4,17 @@ import { parseSnapshot } from '@/utils/gatekeeperCsv';
 import { computeGatekeeperMetrics } from '@/utils/gatekeeperMetrics';
 
 const WINDOW_DAYS = 30;
+const ALLOWED_OWNERS = ['pablo', 'cristiana', 'matheus'];
 
 /** Mantém apenas os leads criados nos últimos WINDOW_DAYS dias (janela móvel a partir de agora). */
 function filterLast30Days(leads: GatekeeperLead[]): GatekeeperLead[] {
   const cutoff = Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000;
   return leads.filter((lead) => lead.createdOn.getTime() >= cutoff);
+}
+
+/** Mantém apenas os leads dos vendedores permitidos (Pablo, Cristiana e Matheus). */
+function filterAllowedOwners(leads: GatekeeperLead[]): GatekeeperLead[] {
+  return leads.filter((lead) => ALLOWED_OWNERS.some((name) => lead.owner.toLowerCase().includes(name)));
 }
 
 interface UseGatekeeperDataResult {
@@ -77,8 +83,8 @@ export function useGatekeeperData(): UseGatekeeperDataResult {
   const metrics = useMemo(() => {
     if (!activeSnapshot) return null;
     return computeGatekeeperMetrics(
-      filterLast30Days(activeSnapshot.leads),
-      previousSnapshot ? filterLast30Days(previousSnapshot.leads) : null
+      filterAllowedOwners(filterLast30Days(activeSnapshot.leads)),
+      previousSnapshot ? filterAllowedOwners(filterLast30Days(previousSnapshot.leads)) : null
     );
   }, [activeSnapshot, previousSnapshot]);
 
