@@ -1,0 +1,48 @@
+name: Build & Publish Gatekeeper TV Dashboard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'leads-dashboard/**'
+      - '.github/workflows/deploy-gatekeeper.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-gatekeeper
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        working-directory: leads-dashboard
+        run: npm install
+
+      - name: Build
+        working-directory: leads-dashboard
+        run: npm run build
+
+      - name: Publish build output to /gatekeeper
+        run: |
+          rm -rf gatekeeper
+          mkdir gatekeeper
+          cp -r leads-dashboard/dist/. gatekeeper/
+          touch gatekeeper/.nojekyll
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add gatekeeper
+          git diff --cached --quiet && echo "No changes to publish" || git commit -m "chore: publish Gatekeeper TV dashboard [skip ci]"
+          git push

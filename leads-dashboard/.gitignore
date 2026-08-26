@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env.local
+
+# Sample data with real lead names/companies - never commit
+src/components/table/*.csv
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
