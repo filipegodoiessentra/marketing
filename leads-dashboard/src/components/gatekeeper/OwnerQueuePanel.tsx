@@ -7,8 +7,8 @@ export default function OwnerQueuePanel({ queues }: { queues: OwnerQueue[] }) {
   const maxPending = Math.max(1, ...queues.map((q) => q.today + q.d3 + q.d7 + q.d30));
 
   return (
-    <TvCard title="Fila de Ações dos Vendedores" accentColor="#2563eb" minHeight={280}>
-      <Stack spacing={1.5}>
+    <TvCard title="Fila de Ações dos Vendedores" accentColor="#2563eb">
+      <Stack spacing={0.75}>
         {queues.map((q) => {
           const pending = q.today + q.d3 + q.d7 + q.d30;
           const isTop = pending === maxPending && pending > 0;
@@ -16,14 +16,14 @@ export default function OwnerQueuePanel({ queues }: { queues: OwnerQueue[] }) {
             <Box
               key={q.owner}
               sx={{
-                p: 1.25,
+                p: 0.75,
                 borderRadius: 1.5,
                 bgcolor: isTop ? 'rgba(220,38,38,0.18)' : 'rgba(255,255,255,0.04)',
                 border: isTop ? '1px solid #dc2626' : '1px solid transparent',
               }}
             >
               <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1}>
-                <Typography variant="h6" fontWeight={700}>
+                <Typography variant="subtitle1" fontWeight={700}>
                   {q.owner} {isTop && '🔥'}
                 </Typography>
                 <Stack direction="row" spacing={1}>

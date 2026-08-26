@@ -9,50 +9,50 @@ const RED = '#dc2626';
 /** Painel 1: SLA de primeiro contato (aguardando, dentro do SLA, vencido, tempo médio). */
 export default function SlaPanel({ sla }: { sla: SlaSummary }) {
   return (
-    <TvCard title="SLA de Primeiro Contato" accentColor={GREEN} minHeight={220}>
-      <Grid container spacing={2}>
+    <TvCard title="SLA de Primeiro Contato" accentColor={GREEN}>
+      <Grid container spacing={1}>
         <Grid item xs={6} md={3}>
           <Stack alignItems="center">
-            <Typography variant="h2" fontWeight={800}>
+            <Typography variant="h4" fontWeight={800}>
               {sla.waiting}
             </Typography>
-            <Typography variant="body2" sx={{ opacity: 0.75 }}>
+            <Typography variant="caption" sx={{ opacity: 0.75, textAlign: 'center' }}>
               Aguardando contato
             </Typography>
           </Stack>
         </Grid>
         <Grid item xs={6} md={3}>
           <Stack alignItems="center">
-            <Typography variant="h2" fontWeight={800} sx={{ color: GREEN }}>
+            <Typography variant="h4" fontWeight={800} sx={{ color: GREEN }}>
               {sla.onTime}
             </Typography>
-            <Typography variant="body2" sx={{ opacity: 0.75 }}>
+            <Typography variant="caption" sx={{ opacity: 0.75, textAlign: 'center' }}>
               Dentro do SLA
             </Typography>
           </Stack>
         </Grid>
         <Grid item xs={6} md={3}>
           <Stack alignItems="center">
-            <Typography variant="h2" fontWeight={800} sx={{ color: YELLOW }}>
+            <Typography variant="h4" fontWeight={800} sx={{ color: YELLOW }}>
               {sla.dueSoon}
             </Typography>
-            <Typography variant="body2" sx={{ opacity: 0.75 }}>
+            <Typography variant="caption" sx={{ opacity: 0.75, textAlign: 'center' }}>
               Próximo do vencimento
             </Typography>
           </Stack>
         </Grid>
         <Grid item xs={6} md={3}>
           <Stack alignItems="center">
-            <Typography variant="h2" fontWeight={800} sx={{ color: RED }}>
+            <Typography variant="h4" fontWeight={800} sx={{ color: RED }}>
               {sla.overdue}
             </Typography>
-            <Typography variant="body2" sx={{ opacity: 0.75 }}>
+            <Typography variant="caption" sx={{ opacity: 0.75, textAlign: 'center' }}>
               SLA vencido
             </Typography>
           </Stack>
         </Grid>
       </Grid>
-      <Typography variant="body1" sx={{ mt: 1, opacity: 0.85 }}>
+      <Typography variant="body2" sx={{ mt: 1, opacity: 0.85 }}>
         Tempo médio até 1º contato:{' '}
         <strong>{sla.avgHoursToFirstContact != null ? `${sla.avgHoursToFirstContact.toFixed(1)}h` : '-'}</strong>
       </Typography>

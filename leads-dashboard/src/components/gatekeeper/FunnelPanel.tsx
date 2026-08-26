@@ -7,8 +7,8 @@ export default function FunnelPanel({ stages }: { stages: FunnelStage[] }) {
   const max = Math.max(1, ...stages.map((s) => s.count));
 
   return (
-    <TvCard title="Funil Gatekeeper" accentColor="#7c3aed" minHeight={260}>
-      <Stack spacing={1}>
+    <TvCard title="Funil Gatekeeper" accentColor="#7c3aed">
+      <Stack spacing={0.75}>
         {stages.map((stage, idx) => {
           const width = (stage.count / max) * 100;
           const prev = idx > 0 ? stages[idx - 1].count : null;
@@ -16,10 +16,10 @@ export default function FunnelPanel({ stages }: { stages: FunnelStage[] }) {
 
           return (
             <Stack key={stage.label} direction="row" alignItems="center" spacing={1.5}>
-              <Typography variant="body1" sx={{ width: 170, flexShrink: 0 }}>
+              <Typography variant="body2" sx={{ width: 160, flexShrink: 0 }}>
                 {stage.label}
               </Typography>
-              <Box sx={{ flex: 1, bgcolor: 'rgba(255,255,255,0.08)', borderRadius: 1, position: 'relative', height: 32 }}>
+              <Box sx={{ flex: 1, bgcolor: 'rgba(255,255,255,0.08)', borderRadius: 1, position: 'relative', height: 24 }}>
                 <Box
                   sx={{
                     width: `${Math.max(width, 4)}%`,

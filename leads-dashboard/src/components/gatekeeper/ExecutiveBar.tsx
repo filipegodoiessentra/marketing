@@ -10,7 +10,7 @@ interface ExecutiveBarProps {
 function Metric({ value, label, color }: { value: string; label: string; color?: string }) {
   return (
     <TvCard title={label} accentColor={color}>
-      <Typography variant="h3" fontWeight={800} sx={{ color: color ?? '#fff' }}>
+      <Typography variant="h5" fontWeight={800} sx={{ color: color ?? '#fff' }}>
         {value}
       </Typography>
     </TvCard>

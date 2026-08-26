@@ -7,20 +7,20 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 /** Painel 4: ranking dos vendedores em tempo real. */
 export default function ScoreboardPanel({ entries }: { entries: ScoreboardEntry[] }) {
   return (
-    <TvCard title="Placar dos Vendedores" accentColor="#f59e0b" minHeight={300}>
-      <Stack spacing={1.5}>
+    <TvCard title="Placar dos Vendedores" accentColor="#f59e0b">
+      <Stack spacing={0.75}>
         {entries.map((entry, idx) => (
           <Box
             key={entry.owner}
             sx={{
-              p: 1.5,
+              p: 1,
               borderRadius: 1.5,
               bgcolor: idx === 0 ? 'rgba(245,158,11,0.15)' : 'rgba(255,255,255,0.04)',
               border: idx === 0 ? '1px solid #f59e0b' : '1px solid transparent',
             }}
           >
             <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1.5}>
-              <Typography variant="h6" fontWeight={700}>
+              <Typography variant="subtitle1" fontWeight={700}>
                 {MEDALS[idx] ?? '•'} {entry.owner}
               </Typography>
               <Stack direction="row" spacing={3}>
@@ -50,7 +50,7 @@ export default function ScoreboardPanel({ entries }: { entries: ScoreboardEntry[
 function Stat({ label, value, color }: { label: string; value: number | string; color?: string }) {
   return (
     <Stack alignItems="center">
-      <Typography variant="h6" fontWeight={800} sx={{ color: color ?? '#fff' }}>
+      <Typography variant="subtitle1" fontWeight={800} sx={{ color: color ?? '#fff' }}>
         {value}
       </Typography>
       <Typography variant="caption" sx={{ opacity: 0.7 }}>

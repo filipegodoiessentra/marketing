@@ -11,25 +11,25 @@ export default function StalePanel({ stale }: { stale: StaleBuckets }) {
   ];
 
   return (
-    <TvCard title="Leads Parados" accentColor="#dc2626" minHeight={220}>
-      <Grid container spacing={2}>
+    <TvCard title="Leads Parados" accentColor="#dc2626">
+      <Grid container spacing={1}>
         {items.map((item) => (
           <Grid item xs={12} md={4} key={item.label}>
             <Stack
               alignItems="center"
               justifyContent="center"
               sx={{
-                p: 2,
+                p: 1.25,
                 borderRadius: 2,
                 bgcolor: item.value > 0 ? `${item.color}33` : 'rgba(255,255,255,0.04)',
                 border: `2px solid ${item.value > 0 ? item.color : 'transparent'}`,
                 height: '100%',
               }}
             >
-              <Typography variant="h2" fontWeight={800} sx={{ color: item.value > 0 ? item.color : '#fff' }}>
+              <Typography variant="h4" fontWeight={800} sx={{ color: item.value > 0 ? item.color : '#fff' }}>
                 {item.value}
               </Typography>
-              <Typography variant="body1" sx={{ opacity: 0.8, textAlign: 'center' }}>
+              <Typography variant="caption" sx={{ opacity: 0.8, textAlign: 'center' }}>
                 {item.label}
               </Typography>
             </Stack>
