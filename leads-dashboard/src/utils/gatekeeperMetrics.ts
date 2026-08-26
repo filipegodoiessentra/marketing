@@ -186,7 +186,7 @@ function computeExecutive(leads: GatekeeperLead[], sla: SlaSummary, now: Date): 
   };
 }
 
-function computeAlerts(leads: GatekeeperLead[], sla: SlaSummary, stale: StaleBuckets, now: Date): AlertCounts {
+function computeAlerts(leads: GatekeeperLead[], sla: SlaSummary, stale: StaleBuckets): AlertCounts {
   return {
     staleOver7: stale.d7 + stale.d30,
     slaOverdue: sla.overdue,
@@ -210,7 +210,7 @@ export function computeGatekeeperMetrics(
     scoreboard: computeScoreboard(leads),
     funnel: computeFunnel(leads),
     executive: computeExecutive(leads, sla, now),
-    alerts: computeAlerts(leads, sla, stale, now),
+    alerts: computeAlerts(leads, sla, stale),
     deltaVsPrevious: previousLeads
       ? {
           totalLeads: leads.length - previousLeads.length,

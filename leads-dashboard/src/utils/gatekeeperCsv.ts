@@ -30,9 +30,9 @@ function parseBrDate(value: unknown): Date {
 /** Lê um arquivo CSV (delimitado por `;` ou `,`) e normaliza para `GatekeeperLead[]`. */
 export async function parseGatekeeperCsv(file: File): Promise<GatekeeperLead[]> {
   const text = await file.text();
-  const workbook = XLSX.read(text, { type: 'string', raw: true });
+  const workbook = XLSX.read(text, { type: 'string' });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
+  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '', raw: true });
 
   return rows
     .map((row): GatekeeperLead | null => {
