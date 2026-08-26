@@ -1,7 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
-import { GatekeeperMetrics, Snapshot } from '@/types/gatekeeper';
+import { GatekeeperLead, GatekeeperMetrics, Snapshot } from '@/types/gatekeeper';
 import { parseSnapshot } from '@/utils/gatekeeperCsv';
 import { computeGatekeeperMetrics } from '@/utils/gatekeeperMetrics';
+
+const WINDOW_DAYS = 30;
+
+/** Mantém apenas os leads criados nos últimos WINDOW_DAYS dias (janela móvel a partir de agora). */
+function filterLast30Days(leads: GatekeeperLead[]): GatekeeperLead[] {
+  const cutoff = Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  return leads.filter((lead) => lead.createdOn.getTime() >= cutoff);
+}
 
 interface UseGatekeeperDataResult {
   snapshots: Snapshot[];
@@ -68,7 +76,10 @@ export function useGatekeeperData(): UseGatekeeperDataResult {
 
   const metrics = useMemo(() => {
     if (!activeSnapshot) return null;
-    return computeGatekeeperMetrics(activeSnapshot.leads, previousSnapshot?.leads ?? null);
+    return computeGatekeeperMetrics(
+      filterLast30Days(activeSnapshot.leads),
+      previousSnapshot ? filterLast30Days(previousSnapshot.leads) : null
+    );
   }, [activeSnapshot, previousSnapshot]);
 
   return {
