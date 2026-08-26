@@ -30,6 +30,4 @@ export default function TvCard({ title, children, accentColor = '#2563eb', minHe
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{children}</Box>
     </Paper>
   );
-    </Paper>
-  );
 }
